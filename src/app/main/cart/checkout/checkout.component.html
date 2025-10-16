@@ -1,0 +1,73 @@
+<h1>Checkout</h1>
+
+<form [formGroup]="form">
+  <div>
+    <label>CEP</label>
+    <input formControlName="cep" (blur)="calcFrete()" placeholder="00000000" />
+  </div>
+  <div>
+    <label>Endereço</label>
+    <input formControlName="endereco" />
+  </div>
+  <div>
+    <label>Número</label>
+    <input formControlName="numero" />
+  </div>
+  <div>
+    <label>Complemento</label>
+    <input formControlName="complemento" />
+  </div>
+
+  <hr />
+
+  <div>
+    <label for="coupon">Cupom:</label>
+    <input
+      id="coupon"
+      formControlName="cupom"
+      placeholder="Digite seu cupom"
+    />
+    <button type="button" (click)="applyCoupon()">Aplicar cupom</button>
+  </div>
+
+  <hr />
+
+  <div *ngIf="clientCards.length > 0; else noCard">
+    <label>Selecione um cartão:</label>
+    <select formControlName="cardId">
+      <option [ngValue]="null">Selecione...</option>
+      <option *ngFor="let card of clientCards" [ngValue]="card.numero">
+        {{ card.bandeira }} - **** {{ (card.numero + '').slice(-4) }}
+      </option>
+    </select>
+  </div>
+  <ng-template #noCard>
+    <p>Nenhum cartão cadastrado. Cadastre um na área de clientes.</p>
+  </ng-template>
+
+  <hr />
+
+  <div>
+    <p>
+      <strong>Subtotal:</strong>
+      R$ {{ state.subtotal || 0 | number: '1.2-2' }}
+    </p>
+
+    <p *ngIf="state.desconto && state.desconto > 0">
+      <strong>Desconto:</strong>
+      R$ {{ state.desconto | number: '1.2-2' }}
+    </p>
+
+    <p>
+      <strong>Total a pagar:</strong>
+      R$ {{ state.totalComDesconto || state.subtotal | number: '1.2-2' }}
+    </p>
+  </div>
+
+  <hr />
+
+  <div style="margin-top: 8px">
+<button type="button" (click)="confirmar()"  [disabled]="form.invalid"> 💳 Pagar </button>
+    <button type="button" (click)="cancelar()">Voltar</button>
+  </div>
+</form>

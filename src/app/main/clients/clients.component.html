@@ -1,0 +1,44 @@
+<h1>Clientes</h1>
+
+<div class="actions">
+  <button (click)="create()">Novo cliente</button>
+  <button (click)="reload()">Recarregar</button>
+</div>
+
+<div class="search">
+  <input type="text" placeholder="Pesquisar por nome, email ou CPF"
+         [(ngModel)]="filtro" />
+  <button (click)="pesquisar()">Pesquisar</button>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Nome</th>
+      <th>E-mail</th>
+      <th>CPF</th>
+      <th>Ativo</th>
+      <th>Ações</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let c of clientesFiltrados">
+      <td>{{ c.id }}</td>
+      <td>{{ c.nome }}</td>
+      <td>{{ c.email }}</td>
+      <td>{{ c.cpf }}</td>
+      <td>{{ c.ativo ? 'Sim' : 'Não' }}</td>
+      <td>  
+          <button (click)="c.id && edit(c.id)">Editar</button>
+          <button (click)="c.id && delete(c.id)">Excluir</button>
+      </td>
+    </tr>
+
+    <tr *ngIf="clientesFiltrados.length === 0">
+      <td colspan="6" style="text-align: center; font-style: italic; color: gray;">
+        Nenhum cliente encontrado
+      </td>
+    </tr>
+  </tbody>
+</table>

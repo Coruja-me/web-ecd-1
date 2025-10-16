@@ -1,0 +1,64 @@
+<main class="estoque-container">
+  <header class="header-estoque-container">
+    <h1>Estoque de CDs</h1>
+
+    <label class="cliente-select">
+      Cliente:
+      <select [(ngModel)]="selectedClientId" (change)="onClientChange()">
+        <option [ngValue]="null">Selecione...</option>
+        <option *ngFor="let c of clientes" [ngValue]="c.id">{{ c.nome }}</option>
+      </select>
+    </label>
+
+    <button *ngIf="auth.isAdmin()" type="button" class="new-product-button" (click)="redirectForm()">
+      <fa-icon [icon]="iconAdd"></fa-icon>
+      Novo CD
+    </button>
+  </header>
+
+  <section class="estoque-list">
+    <table class="table-estoque">
+      <thead>
+        <tr>
+          <th>Título</th>
+          <th>Artista</th>
+          <th>Ano</th>
+          <th>Categoria</th>
+          <th>Quantidade</th>
+          <th>Valor de Custo</th>
+          <th>Valor de Venda</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let cd of cds">
+          <td>{{ cd.titulo }}</td>
+          <td>{{ cd.artista }}</td>
+          <td>{{ cd.ano }}</td>
+          <td>{{ cd.categoria }}</td>
+          <td>{{ cd.estoque }}</td>
+          <td>R$ {{ cd.valorCusto | number:'1.2-2' }}</td>
+          <td>R$ {{ cd.valorVenda | number:'1.2-2' }}</td>
+          <td>{{ cd.ativo ? 'Ativo' : 'Inativo' }}</td>
+
+          <td class="actions-field">
+            <button
+              (click)="addToCart(cd)"
+              [disabled]="!selectedClientId || !cd.ativo || cd.estoque <= 0"
+              title="Adicionar ao carrinho">
+              + Carrinho
+            </button>
+
+            <button *ngIf="auth.isAdmin()" (click)="edit(cd)" title="Editar">
+              <fa-icon [icon]="iconEdit"></fa-icon>
+            </button>
+            <button *ngIf="auth.isAdmin()" (click)="delete(cd)" class="danger" title="Excluir">
+              <fa-icon [icon]="iconTrash"></fa-icon>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>

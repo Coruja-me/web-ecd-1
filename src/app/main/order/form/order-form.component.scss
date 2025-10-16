@@ -1,0 +1,14 @@
+.tabela-itens {
+  width: 100%;
+  border-collapse: collapse;
+  th, td { border: 1px solid #e5e7eb; padding: 6px; text-align: left; }
+  thead th { background: #f8fafc; }
+}
+
+.timeline {
+  display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin:12px 0;
+}
+.tl-step { display:flex; align-items:center; gap:8px; position:relative; }
+.tl-step .dot { width:10px; height:10px; border-radius:50%; background:#111827; }
+.tl-text { font-size:12px; padding-right:10px; border-right:1px solid #e5e7eb; }
+.tl-step:last-child .tl-text { border-right: none; }

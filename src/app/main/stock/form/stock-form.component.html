@@ -1,0 +1,48 @@
+<h1>{{ id ? 'Editar CD' : 'Novo CD' }}</h1>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate class="form-grid">
+  <label>
+    Título
+    <input type="text" formControlName="titulo" />
+  </label>
+
+  <label>
+    Artista
+    <input type="text" formControlName="artista" />
+  </label>
+
+  <label>
+    Ano
+    <input type="number" formControlName="ano" />
+  </label>
+
+  <label>
+    Categoria
+    <input type="text" formControlName="categoria" placeholder="Rock, Pop..." />
+  </label>
+
+  <label>
+    Quantidade em estoque
+    <input type="number" formControlName="estoque" />
+  </label>
+
+  <label>
+    Valor de Custo
+    <input type="number" formControlName="valorCusto" step="0.01" />
+  </label>
+
+  <label>
+    Valor de Venda
+    <input type="number" formControlName="valorVenda" step="0.01" />
+  </label>
+
+  <label class="switch">
+    Ativo
+    <input type="checkbox" formControlName="ativo" />
+  </label>
+
+  <div class="actions">
+    <button type="button" class="btn ghost" (click)="cancel()">Cancelar</button>
+    <button type="submit" class="btn primary">Salvar</button>
+  </div>
+</form>

@@ -1,0 +1,19 @@
+@import "src/assets/scss/variables";
+
+.main-header-container {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  height: 5rem;
+  top: 0;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  background-color: $main-yellow;
+  z-index: 1;
+  box-shadow: #00000029 0px 10px 36px 0px, #0000000f 0px 0px 0px 1px;
+  .logo-container {
+    display: flex;
+    gap: .5rem;
+  }
+}

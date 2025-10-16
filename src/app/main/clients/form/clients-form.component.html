@@ -1,0 +1,168 @@
+<h1>Formulário de Clientes</h1>
+<h2>{{id ? "Editar" : "Criar"}}</h2>
+
+<form [formGroup]="clientForm" (ngSubmit)="onSubmit()" novalidate class="wizard">
+
+  <ol class="stepper" role="tablist" aria-label="Etapas do cadastro">
+    <li role="tab"
+        [class.active]="currentStep === 1"
+        [attr.aria-selected]="currentStep === 1"
+        (click)="currentStep = 1">
+      <span class="step-index">1</span>
+      <span class="step-title">Dados do Cliente</span>
+    </li>
+    <li role="tab"
+        [class.active]="currentStep === 2"
+        [attr.aria-selected]="currentStep === 2"
+        (click)="clientForm.valid ? currentStep = 2 : null">
+      <span class="step-index">2</span>
+      <span class="step-title">Endereços</span>
+    </li>
+    <li role="tab"
+        [class.active]="currentStep === 3"
+        [attr.aria-selected]="currentStep === 3"
+        (click)="clientForm.valid ? currentStep = 3 : null">
+      <span class="step-index">3</span>
+      <span class="step-title">Cartões</span>
+    </li>
+  </ol>
+
+  <section *ngIf="currentStep === 1" aria-labelledby="etapa-cliente" class="step">
+    <h2 id="etapa-cliente">Dados do Cliente</h2>
+
+    <div class="grid">
+      <div class="field">
+        <label for="genero">Gênero</label>
+        <select id="genero" formControlName="genero">
+          <option [ngValue]="null" disabled>Selecione...</option>
+          <option value="M">Masculino</option>
+          <option value="F">Feminino</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="nome">Nome completo</label>
+        <input id="nome" type="text" formControlName="nome" placeholder="Ex.: Maria Silva" />
+      </div>
+
+      <div class="field">
+        <label for="nascimento">Data de nascimento</label>
+        <input id="nascimento" type="date" formControlName="dataNascimento" />
+      </div>
+
+      <div class="field">
+        <label for="cpf">CPF</label>
+        <input id="cpf" type="text" formControlName="cpf" placeholder="00000000000" />
+      </div>
+
+      <div class="field col-2" formGroupName="telefone">
+        <label>Telefone</label>
+        <div class="phone-row">
+          <select formControlName="tipo">
+            <option [ngValue]="null" disabled>Tipo</option>
+            <option value="celular">Celular</option>
+            <option value="fixo">Residencial</option>
+            <option value="comercial">Comercial</option>
+          </select>
+          <input type="text" formControlName="ddd" maxlength="2" placeholder="DDD" />
+          <input type="text" formControlName="numero" maxlength="9" placeholder="Número" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" formControlName="email" placeholder="seuemail@dominio.com" />
+      </div>
+
+      <div class="field">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" formControlName="senha" placeholder="Mínimo 6 caracteres" />
+      </div>
+
+      <div class="field switch">
+        <label for="ativo">Ativo</label>
+        <input id="ativo" type="checkbox" formControlName="ativo" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" (click)="nextStep()">Próxima etapa</button>
+    </div>
+  </section>
+
+  <section *ngIf="currentStep === 2" aria-labelledby="etapa-endereco" class="step">
+    <h2 id="etapa-endereco">Endereços</h2>
+
+    <fieldset formGroupName="enderecoResidencial">
+      <legend>Endereço Residencial</legend>
+      <input formControlName="logradouro" placeholder="Logradouro" />
+      <input formControlName="numero" placeholder="Número" />
+      <input formControlName="bairro" placeholder="Bairro" />
+      <input formControlName="cep" placeholder="CEP" />
+      <input formControlName="cidade" placeholder="Cidade" />
+      <input formControlName="estado" placeholder="Estado" />
+      <input formControlName="pais" placeholder="País" />
+      <textarea formControlName="observacoes" placeholder="Observações"></textarea>
+
+      <label>
+        <input type="checkbox" formControlName="isCobranca" />
+        Endereço de cobrança?
+      </label>
+    </fieldset>
+
+    <div formArrayName="enderecosEntrega">
+      <legend>Endereços de Entrega</legend>
+      <div *ngFor="let end of enderecosEntrega.controls; let i = index" [formGroupName]="i" class="entrega">
+        <h4>Endereço {{ i + 1 }}</h4>
+        <input formControlName="logradouro" placeholder="Logradouro" />
+        <input formControlName="numero" placeholder="Número" />
+        <input formControlName="bairro" placeholder="Bairro" />
+        <input formControlName="cep" placeholder="CEP" />
+        <input formControlName="cidade" placeholder="Cidade" />
+        <input formControlName="estado" placeholder="Estado" />
+        <input formControlName="pais" placeholder="País" />
+        <textarea formControlName="observacoes" placeholder="Observações"></textarea>
+      </div>
+      <button type="button" (click)="addEnderecoEntrega()">Adicionar Endereço</button>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" (click)="prevStep()">Voltar</button>
+      <button type="button" class="btn" (click)="nextStep()">Próxima etapa</button>
+    </div>
+  </section>
+
+  <section *ngIf="currentStep === 3" aria-labelledby="etapa-cartoes" class="step">
+    <h2 id="etapa-cartoes">Cartões de Crédito</h2>
+
+    <div formArrayName="cartoes">
+      <div *ngFor="let cartao of cartoes.controls; let i = index" [formGroupName]="i" class="cartao">
+        <h4>Cartão {{ i + 1 }}</h4>
+        <input formControlName="numero" placeholder="Número do cartão" />
+        <input formControlName="nomeImpresso" placeholder="Nome impresso" />
+        <select formControlName="bandeira">
+          <option value="Visa">Visa</option>
+          <option value="MasterCard">MasterCard</option>
+          <option value="Elo">Elo</option>
+        </select>
+        <input formControlName="codigoSeguranca" placeholder="Código de segurança" />
+        <label>
+          <input type="checkbox" formControlName="preferencial" />
+          Preferencial
+        </label>
+      </div>
+      <button type="button" (click)="addCartao()">Adicionar Cartão</button>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn ghost" (click)="prevStep()">Voltar</button>
+  <button 
+  type="submit" 
+  class="btn primary" 
+  [disabled]="clientForm.invalid">
+  Salvar
+  </button>
+    </div>
+  </section>
+</form>

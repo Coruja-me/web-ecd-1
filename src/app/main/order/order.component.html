@@ -1,0 +1,60 @@
+<h1>Pedidos</h1>
+
+<div style="margin:12px 0;">
+  <button (click)="newOrder()">+ Novo Pedido</button>
+  <button style="margin-left:8px;" (click)="reload()">Recarregar</button>
+</div>
+
+<table border="1" width="100%" cellspacing="0" cellpadding="6">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Cliente</th>
+      <th>Data</th>
+      <th>Total</th>
+      <th>Status</th>
+      <th>Pagamento</th>
+      <th>Ações</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let o of orders">
+      <td>{{ o.id }}</td>
+      <td>{{ o.clientName }}</td>
+      <td>{{ o.createdAt | date:'short' }}</td>
+      <td>R$ {{ o.total | number:'1.2-2' }}</td>
+      <td>{{ o.status }}</td>
+      <td>{{ o.paymentStatus }}</td>
+      <td>
+        <button (click)="view(o)">Visualizar</button>
+
+        <!-- PROCESSANDO: pode marcar pago e cancelar -->
+        <button *ngIf="o.status === 'PROCESSANDO' && o.paymentStatus === 'PENDENTE'"
+                (click)="markPaid(o)">
+          Marcar pago
+        </button>
+        <button *ngIf="o.status === 'PROCESSANDO'" (click)="cancel(o)">
+          Cancelar
+        </button>
+
+        <button *ngIf="o.status === 'APROVADA' && o.paymentStatus === 'APROVADO'"
+                (click)="send(o)">
+          Enviar
+        </button>
+        <button *ngIf="o.status === 'APROVADA'" (click)="cancel(o)">
+          Cancelar
+        </button>
+
+        <button *ngIf="o.status === 'TRANSPORTE'" (click)="deliver(o)">
+          Confirmar entrega
+        </button>
+
+        <button (click)="remove(o)">Excluir</button>
+      </td>
+    </tr>
+
+    <tr *ngIf="!orders.length">
+      <td colspan="7">Nenhum pedido cadastrado.</td>
+    </tr>
+  </tbody>
+</table>

@@ -1,0 +1,88 @@
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { CartService, CartItem } from '../cart.service';
+import { StockService } from '../../stock/stock.service';
+import { ClientService, Client } from '../../clients/clients.service';
+
+@Component({
+  selector: 'app-cart',
+  templateUrl: './cart.component.html',
+  styleUrls: ['./cart.component.scss'],
+})
+export class CartComponent implements OnInit {
+  state = this.cart.get();
+  clients: Client[] = [];
+
+  constructor(
+    public cart: CartService,
+    private stock: StockService,
+    private clientsService: ClientService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.clientsService.clients$.subscribe(list => {
+    this.clients = (list || []).filter(c => c.ativo !== false);
+  });
+  this.refresh();
+}
+
+  refresh(): void {
+    this.state = this.cart.get();
+  }
+
+  get subtotal(): number {
+    return this.state.items.reduce(
+      (s: number, it: CartItem) => s + it.valorUnitario * it.quantidade,
+      0
+    );
+  }
+  get desconto(): number {
+    return Number(this.state.desconto ?? 0);
+  }
+  get frete(): number {
+    return Number(this.state.frete ?? 0);
+  }
+  get total(): number {
+    return Number((this.subtotal - this.desconto + this.frete).toFixed(2));
+  }
+
+  updateQty(it: CartItem, qtd: number): void {
+    const cd = this.stock.getById(it.cdId);
+    if (!cd) return;
+    const max = Number(cd.estoque ?? 0);
+    const val = Math.max(0, Math.min(max, Number(qtd)));
+    this.cart.updateQty(it.cdId, val, this.state.clientId);
+    this.refresh();
+  }
+
+  remove(it: CartItem): void {
+    this.cart.remove(it.cdId, this.state.clientId);
+    this.refresh();
+  }
+
+  applyCoupon(code: string): void {
+    this.cart.applyCoupon(code);
+    this.refresh();
+  }
+
+  setClient(clientIdStr: string | number | null): void {
+    const clientId =
+      clientIdStr === null || clientIdStr === '' ? null : Number(clientIdStr);
+    this.cart.setClient(clientId);
+    this.refresh();
+  }
+
+  goCheckout(): void {
+    this.router.navigate(['/cart/checkout']);
+  }
+
+  clear(): void {
+    if (this.state.clientId) {
+      this.cart.clearForClient(this.state.clientId);
+    } else {
+      this.cart.clearAll();
+    }
+    this.refresh();
+  }
+}

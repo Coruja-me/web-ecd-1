@@ -1,0 +1,27 @@
+<section class="login-page">
+  <form class="login-card" (submit)="login($event)">
+    <h1>Entrar</h1>
+
+    <input
+      type="email"
+      [(ngModel)]="email"
+      name="email"
+      placeholder="E-mail"
+      required
+    />
+
+    <input
+      type="password"
+      [(ngModel)]="senha"
+      name="senha"
+      placeholder="Senha"
+      required
+    />
+    <button type="submit" class="btn-primary">Entrar</button>
+    <button class="btn-primeiro-acesso" (click)="PrimeiroAcesso()">
+      Primeiro Acesso
+    </button>
+
+    <p class="msg-erro" *ngIf="erro">{{ erro }}</p>
+  </form>
+</section>

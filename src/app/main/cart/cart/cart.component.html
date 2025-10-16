@@ -1,0 +1,66 @@
+<h1>Carrinho</h1>
+
+<div>
+  <label>Cliente:</label>
+  <select
+    [ngModel]="state.clientId || null"
+    (ngModelChange)="setClient($event)"
+  >
+    <option [ngValue]="null">Selecione...</option>
+    <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.nome }}</option>
+  </select>
+</div>
+
+<table *ngIf="state.items.length; else vazio">
+  <thead>
+    <tr>
+      <th>CD</th>
+      <th>Vlr Unit.</th>
+      <th>Qtde</th>
+      <th>Subtotal</th>
+      <th>Ações</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let it of state.items">
+      <td>{{ it.titulo }}</td>
+      <td>R$ {{ it.valorUnitario | number: '1.2-2' }}</td>
+      <td>
+        <input
+          type="number"
+          min="0"
+          [ngModel]="it.quantidade"
+          (ngModelChange)="updateQty(it, $event)"
+        />
+      </td>
+      <td>
+        R$
+        {{ (it.valorUnitario * it.quantidade) | number: '1.2-2' }}
+      </td>
+      <td><button (click)="remove(it)">Remover</button></td>
+    </tr>
+  </tbody>
+</table>
+
+<ng-template #vazio>
+  <p>Nenhum item no carrinho.</p>
+</ng-template>
+
+<hr>
+
+<div>
+  <strong>Subtotal:</strong> R$ {{ state.subtotal | number: '1.2-2' }}<br />
+  <strong>Total:</strong> R$ {{ state.totalComDesconto | number: '1.2-2' }}
+</div>
+
+<hr>
+
+<div>
+  <button
+    (click)="goCheckout()"
+    [disabled]="!state.items.length || !state.clientId"
+  >
+    Ir para checkout
+  </button>
+  <button (click)="clear()">Limpar</button>
+</div>

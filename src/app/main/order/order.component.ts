@@ -1,0 +1,59 @@
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { Order, OrderService } from './order.service';
+
+@Component({
+  selector: 'app-order',
+  templateUrl: './order.component.html',
+  styleUrls: ['./order.component.scss']
+})
+export class OrderComponent implements OnInit {
+  orders: Order[] = [];
+
+  constructor(private orderService: OrderService, private router: Router) {}
+
+  ngOnInit(): void {
+    this.reload();
+  }
+
+  reload(): void {
+    this.orders = this.orderService.getAll();
+  }
+
+  newOrder(): void {
+    this.router.navigate(['/orders/new']);
+  }
+
+  view(order: Order): void {
+    this.router.navigate(['/orders/view', order.id]);
+  }
+
+  markPaid(order: Order): void {
+    this.orderService.updateStatus(order.id, 'PAGO');
+    this.reload();
+  }
+
+  cancel(order: Order): void {
+    if (!confirm(`Cancelar o pedido #${order.id}?`)) return;
+    this.orderService.updateStatus(order.id, 'CANCELADO');
+    this.reload();
+  }
+
+  send(order: Order): void {
+    const ok = this.orderService.transition(order.id, 'TRANSPORTE', 'operador');
+    if (!ok) alert('Transição inválida (Enviar)');
+    this.reload();
+  }
+
+  deliver(order: Order): void {
+    const ok = this.orderService.transition(order.id, 'ENTREGUE', 'operador');
+    if (!ok) alert('Transição inválida (Confirmar entrega)');
+    this.reload();
+  }
+
+  remove(order: Order): void {
+    if (!confirm(`Excluir o pedido #${order.id}?`)) return;
+    this.orderService.delete(order.id);
+    this.reload();
+  }
+}

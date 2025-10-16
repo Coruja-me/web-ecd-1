@@ -1,0 +1,172 @@
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { CartService } from '../cart.service';
+import { OrderService } from '../../order/order.service';
+import { StockService } from '../../stock/stock.service';
+import { ClientService } from '../../clients/clients.service';
+
+@Component({
+  selector: 'app-checkout',
+  templateUrl: './checkout.component.html',
+  styleUrls: ['./checkout.component.scss']
+})
+export class CheckoutComponent implements OnInit {
+  form!: FormGroup;
+  state = this.cart.get();
+  couponCode: string = '';
+  clientCards: any[] = [];
+  selectedCardId: number | null = null;
+
+  constructor(
+    private fb: FormBuilder,
+    public cart: CartService,
+    private orders: OrderService,
+    private stock: StockService,
+    private clientsService: ClientService,
+    private router: Router,
+  ) {}
+
+  ngOnInit(): void {
+    this.form = this.fb.group({
+      cep: ['', [Validators.required, Validators.minLength(8)]],
+      endereco: ['', Validators.required],
+      numero: ['', Validators.required],
+      complemento: [''],
+      cupom: [''],
+      cardId: [null, Validators.required]
+    });
+
+    this.prefillAddressFromClient();
+    this.cart.selectedClientId$.subscribe(() => {
+      this.prefillAddressFromClient();
+      this.loadClientCards();
+    });
+
+    this.state = this.cart.get();
+    this.loadClientCards();
+  }
+
+loadClientCards(): void {
+  const clientId = this.state.clientId;
+  if (!clientId) return;
+
+  this.clientsService.getById(clientId).subscribe((client: any) => {
+    console.log('Cliente retornado:', client);
+
+    let cards = client.cartoes || client.cartao || client.cards || [];
+
+    if (typeof cards === 'string') {
+      try {
+        cards = JSON.parse(cards);
+      } catch (e) {
+        console.warn('Cartões não estavam em formato JSON:', cards);
+        cards = [];
+      }
+    }
+
+    this.clientCards = cards.map((c: any, i: number) => ({
+      id: c.id || i + 1,
+      numero: c.numero || c.cardNumber || '',
+      bandeira: c.bandeira || c.brand || 'Cartão',
+    }));
+
+    console.log('Cartões carregados:', this.clientCards);
+  });
+}
+
+  applyCoupon(): void {
+    const code = this.form.get('cupom')?.value?.trim();
+    if (!code) {
+      alert('Informe o código do cupom.');
+      return;
+    }
+
+    this.state = { ...this.cart.applyCoupon(code) };
+    console.log('🟢 Cupom aplicado, novo estado:', this.state);
+  }
+
+  calcFrete(): void {
+    const cep = this.form.get('cep')?.value;
+    if (!cep || cep.length < 8) return;
+
+    const frete = 10;
+    const st = this.cart.get();
+    st.frete = frete;
+    this.state = { ...st, totalComDesconto: st.totalComDesconto + frete };
+  }
+
+  confirmar(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      console.log('Form:', this.form.value);
+      return;
+    }
+
+    const resumo = this.cart.get();
+    if (!resumo.items.length || !resumo.clientId) {
+      alert('Carrinho vazio ou cliente não selecionado.');
+      return;
+    }
+
+    this.clientsService.getById(Number(resumo.clientId)).subscribe(cliente => {
+      const items = resumo.items.map(it => ({
+        cdId: it.cdId,
+        titulo: it.titulo,
+        quantidade: it.quantidade,
+        valorUnitario: it.valorUnitario,
+        subtotal: it.valorUnitario * it.quantidade,
+      }));
+
+      const total = resumo.totalComDesconto ?? resumo.subtotal;
+
+      this.orders.create({
+        clientId: resumo.clientId!,
+        clientName: cliente?.nome || 'Cliente',
+        items,
+        total,
+        desconto: resumo.desconto || 0,
+        cupom: resumo.cupom || null,
+        cardId: this.form.get('cardId')?.value
+      });
+
+      const last = this.orders.getAll().slice(-1)[0];
+      if (!last) {
+        alert('Falha ao criar pedido.');
+        return;
+      }
+
+      alert(`Pagamento aprovado com cartão: ****${this.form.get('cardId')?.value?.slice(-4)}`);
+      this.orders.transition(last.id, 'APROVADA', 'checkout');
+      this.cart.clearAll();
+      this.router.navigate(['/orders/view', last.id]);
+    });
+  }
+
+  cancelar(): void {
+    this.router.navigate(['/cart']);
+  }
+
+  private prefillAddressFromClient(): void {
+    const st = this.cart.get();
+    const clientId = st.clientId;
+    if (!clientId) return;
+
+    this.clientsService.getById(Number(clientId)).subscribe((client: any) => {
+    const e = client?.enderecoResidencial || {};
+    if (!e || !e.cep) {
+      console.warn('Nenhum endereço encontrado ou CEP ausente');
+      return;
+    }
+
+    this.form.patchValue({
+      cep: e.cep ?? '',
+      endereco: e.logradouro ?? '',
+      numero: e.numero ?? '',
+      complemento: e.observacoes ?? ''
+    }, { emitEvent: false });
+
+    console.log('Endereço preenchido automaticamente:', e);
+  });
+}
+}
