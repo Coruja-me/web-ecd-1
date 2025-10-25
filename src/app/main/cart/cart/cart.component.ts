@@ -74,7 +74,7 @@ export class CartComponent implements OnInit {
   }
 
   goCheckout(): void {
-    this.router.navigate(['/cart/checkout']);
+    this.router.navigate(['/app/cart/checkout']);
   }
 
   clear(): void {

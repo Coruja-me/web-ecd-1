@@ -1,4 +1,5 @@
-import { Routes, RouterModule } from '@angular/router';
+import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
 import { OrderComponent } from './order.component';
 import { OrderFormComponent } from './form/order-form.component';
 
@@ -9,4 +10,8 @@ const routes: Routes = [
   { path: ':id', component: OrderFormComponent },
 ];
 
-export const OrderRouting = RouterModule.forChild(routes);
+@NgModule({
+  imports: [RouterModule.forChild(routes)],
+  exports: [RouterModule],
+})
+export class OrderRoutingModule {}

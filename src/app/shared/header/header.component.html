@@ -10,12 +10,4 @@
       </li>
     </ul>
   </nav>
-
-<div class="role-box" *ngIf="role" style="margin-left:auto;display:flex;gap:8px;align-items:center;">
-  <span class="role-chip" style="padding:4px 8px;border-radius:12px;background:#eee;">
-    {{ role === 'ADMIN' ? 'ADM' : 'Cliente' }}
-  </span>
-  <button (click)="logout()">Sair</button>
-</div>
-
 </header>

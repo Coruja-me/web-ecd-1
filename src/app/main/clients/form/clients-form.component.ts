@@ -184,11 +184,11 @@ export class ClientsFormComponent implements OnInit {
 
     if (this.id) {
       this.clientService.update(this.id, payload).subscribe(() => {
-        this.router.navigate(['/clients']);
+        this.router.navigate(['/app/clients']);
       });
     } else {
       this.clientService.create(payload).subscribe(() => {
-        this.router.navigate(['/clients']);
+        this.router.navigate(['/app/clients']);
       });
     }
   }

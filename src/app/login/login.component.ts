@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../shared/auth.service';
+import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -14,30 +14,29 @@ export class LoginComponent {
 
   constructor(private auth: AuthService, private router: Router) {}
 
-  login(event?: Event) {
+  login(event?: Event): void {
     if (event) event.preventDefault();
     this.erro = '';
 
     this.auth.login(this.email, this.senha).subscribe({
-      next: (res) => {
+      next: (res: any) => {
         console.log('Login bem-sucedido:', res);
-
         if (this.auth.isAdmin()) {
-          this.router.navigate(['/adm']);
+          this.router.navigate(['/app/home']);
         } else if (this.auth.isClient()) {
-          this.router.navigate(['/clients']);
+          this.router.navigate(['/app/clients']);
         } else {
           this.erro = 'Tipo de usuário inválido.';
         }
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Erro no login:', err);
-        this.erro = err?.error?.message || 'Erro ao fazer login.';
-      }
+        this.erro = err?.error?.message || 'Usuário ou senha incorretos.';
+      },
     });
   }
 
-  PrimeiroAcesso() {
-    this.router.navigate(['/clients/create']);
+  primeiroAcesso(): void {
+    this.router.navigate(['/app/clients/create']);
   }
 }

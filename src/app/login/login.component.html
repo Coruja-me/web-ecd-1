@@ -1,27 +1,38 @@
-<section class="login-page">
-  <form class="login-card" (submit)="login($event)">
-    <h1>Entrar</h1>
+<section class="login-container">
+  <form class="login-card" (ngSubmit)="login($event)">
+    <h1>Bem-vindo 👋</h1>
+    <p class="subtitle">Faça login para continuar</p>
 
-    <input
-      type="email"
-      [(ngModel)]="email"
-      name="email"
-      placeholder="E-mail"
-      required
-    />
+    <div class="form-group">
+      <label for="email">E-mail</label>
+      <input
+        id="email"
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        placeholder="Digite seu e-mail"
+        required
+      />
+    </div>
 
-    <input
-      type="password"
-      [(ngModel)]="senha"
-      name="senha"
-      placeholder="Senha"
-      required
-    />
+    <div class="form-group">
+      <label for="senha">Senha</label>
+      <input
+        id="senha"
+        type="password"
+        name="senha"
+        [(ngModel)]="senha"
+        placeholder="Digite sua senha"
+        required
+      />
+    </div>
+
     <button type="submit" class="btn-primary">Entrar</button>
-    <button class="btn-primeiro-acesso" (click)="PrimeiroAcesso()">
+
+    <button type="button" class="btn-link" (click)="primeiroAcesso()">
       Primeiro Acesso
     </button>
 
-    <p class="msg-erro" *ngIf="erro">{{ erro }}</p>
+    <p class="erro" *ngIf="erro">{{ erro }}</p>
   </form>
 </section>

@@ -29,11 +29,11 @@ export class ClientsComponent implements OnInit {
   }
 
   create(): void {
-    this.router.navigate(['/clients/create']);
+    this.router.navigate(['/app/clients/create']);
   }
 
   edit(id: number): void {
-    this.router.navigate(['/clients/edit', id]);
+    this.router.navigate(['/app/clients/edit', id]);
   }
 
   delete(id: number): void {

@@ -1,69 +1,109 @@
-.login-page {
-  height: calc(100vh - 80px);
+/* Reset básico */
+* {
+  box-sizing: border-box;
+}
+
+.login-container {
   display: flex;
-  align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at top, #1e1b4b, #0b1020);
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(145deg, #101820, #1c1f2a);
+  font-family: 'Segoe UI', sans-serif;
 }
 
 .login-card {
-  background: #121a2a;
-  padding: 2rem;
+  background: #fff;
+  padding: 2.5rem 3rem;
   border-radius: 1rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  width: 100%;
+  max-width: 400px;
   text-align: center;
-  color: #fff;
-  width: 320px;
+  animation: fadeIn 0.6s ease-out;
 }
 
-input {
-  width: 100%;
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border: none;
-  border-radius: 0.5rem;
-  background: #1e293b;
-  color: #fff;
-  font-size: 0.95rem;
+h1 {
+  margin-bottom: 0.5rem;
+  color: #222;
+}
+
+.subtitle {
+  color: #666;
+  margin-bottom: 2rem;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+  text-align: left;
+
+  label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #333;
+  }
+
+  input {
+    width: 100%;
+    padding: 0.8rem;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+
+    &:focus {
+      outline: none;
+      border-color: #0078d7;
+    }
+  }
 }
 
 .btn-primary {
   width: 100%;
-  margin-top: 1.5rem;
-  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  padding: 0.8rem;
   border: none;
-  padding: 0.8rem;
   border-radius: 0.5rem;
-  color: #fff;
+  background: #0078d7;
+  color: white;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #005fa3;
+  }
 }
 
-.btn-primary:hover {
-  filter: brightness(1.15);
-}
-
-.btn-secondary {
-  width: 100%;
-  margin-top: 0.75rem;
-  background: transparent;
-  border: 1px solid #3b82f6;
-  color: #3b82f6;
-  padding: 0.8rem;
-  border-radius: 0.5rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.3s;
-}
-
-.btn-secondary:hover {
-  background: #3b82f6;
-  color: #fff;
-}
-
-.msg-erro {
+.btn-link {
   margin-top: 1rem;
-  color: #f87171;
+  background: none;
+  border: none;
+  color: #0078d7;
+  cursor: pointer;
+  text-decoration: underline;
   font-size: 0.9rem;
+
+  &:hover {
+    color: #005fa3;
+  }
+}
+
+.erro {
+  color: #d32f2f;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  animation: shake 0.3s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
 }

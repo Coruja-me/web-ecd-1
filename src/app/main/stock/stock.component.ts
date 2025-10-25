@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Cd, StockService } from './stock.service';
 import { CartService } from '../cart/cart.service';
-import { AuthService } from 'src/app/shared/auth.service';
 import { faPlus, faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { ClientService, Client } from '../clients/clients.service';
 
@@ -24,7 +23,6 @@ selectedClientId: number | null = null;
     private stockService: StockService,
     private cart: CartService,
     private router: Router,
-    public auth: AuthService,
     private clientsService: ClientService, 
   ) {}
 
@@ -40,8 +38,8 @@ selectedClientId: number | null = null;
     this.cds = this.stockService.getAll();
   }
 
-  redirectForm(): void { this.router.navigate(['/stock/form']); }
-  edit(cd: Cd): void { this.router.navigate(['/stock/form', cd.id]); }
+  redirectForm(): void { this.router.navigate(['/app/stock/form']); }
+  edit(cd: Cd): void { this.router.navigate(['/app/stock/form', cd.id]); }
 
   delete(cd: Cd): void {
     if (!cd) return;

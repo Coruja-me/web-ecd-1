@@ -7,7 +7,8 @@ export class AuthGuard implements CanActivate {
   constructor(private auth: AuthService, private router: Router) {}
 
   canActivate(): boolean {
-    if (!this.auth.isLoggedIn()) {
+    const isLogged = this.auth.isLoggedIn();
+    if (!isLogged) {
       this.router.navigate(['/login']);
       return false;
     }

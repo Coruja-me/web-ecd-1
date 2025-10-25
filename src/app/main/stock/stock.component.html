@@ -10,7 +10,7 @@
       </select>
     </label>
 
-    <button *ngIf="auth.isAdmin()" type="button" class="new-product-button" (click)="redirectForm()">
+    <button type="button" class="new-product-button" (click)="redirectForm()">
       <fa-icon [icon]="iconAdd"></fa-icon>
       Novo CD
     </button>
@@ -50,10 +50,10 @@
               + Carrinho
             </button>
 
-            <button *ngIf="auth.isAdmin()" (click)="edit(cd)" title="Editar">
+            <button (click)="edit(cd)" title="Editar">
               <fa-icon [icon]="iconEdit"></fa-icon>
             </button>
-            <button *ngIf="auth.isAdmin()" (click)="delete(cd)" class="danger" title="Excluir">
+            <button (click)="delete(cd)" class="danger" title="Excluir">
               <fa-icon [icon]="iconTrash"></fa-icon>
             </button>
           </td>

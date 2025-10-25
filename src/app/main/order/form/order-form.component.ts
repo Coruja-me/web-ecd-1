@@ -58,7 +58,7 @@ export class OrderFormComponent implements OnInit {
       this.orderId = Number(idParam);
       const order = this.orderService.getById(this.orderId);
       if (!order) {
-        this.router.navigate(['/orders']);
+        this.router.navigate(['/app/order']);
         return;
       }
       this.order = order;
@@ -214,10 +214,10 @@ export class OrderFormComponent implements OnInit {
       this.orderService.create(createPayload);
     }
 
-    this.router.navigate(['/orders'], { replaceUrl: true });
+    this.router.navigate(['/app/order'], { replaceUrl: true });
   }
 
   cancel(): void {
-    this.router.navigate(['/orders']);
+    this.router.navigate(['/app/order']);
   }
 }

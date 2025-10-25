@@ -53,10 +53,10 @@ export class StockFormComponent implements OnInit {
       this.stockService.create(payload);
     }
 
-    this.router.navigate(['/stock'], { replaceUrl: true });
+    this.router.navigate(['/app/stock'], { replaceUrl: true });
   }
 
   cancel(): void {
-    this.router.navigate(['/stock']);
+    this.router.navigate(['/app/stock']);
   }
 }

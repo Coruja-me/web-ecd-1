@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from 'src/app/shared/auth.service';
 
 @Component({
   selector: 'app-home',
@@ -8,13 +7,13 @@ import { AuthService } from 'src/app/shared/auth.service';
   styleUrls: ['./home.component.scss']
 })
 export class HomeComponent {
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(private router: Router) {}
 
   enterAsAdmin() {
-    this.router.navigate(['/orders']);
+    this.router.navigate(['/app/stock']);
   }
 
   enterAsClient() {
-    this.router.navigate(['/stock']);
+    this.router.navigate(['/app/clients']);
   }
 }

@@ -139,12 +139,12 @@ loadClientCards(): void {
       alert(`Pagamento aprovado com cartão: ****${this.form.get('cardId')?.value?.slice(-4)}`);
       this.orders.transition(last.id, 'APROVADA', 'checkout');
       this.cart.clearAll();
-      this.router.navigate(['/orders/view', last.id]);
+      this.router.navigate(['/app/order/view', last.id]);
     });
   }
 
   cancelar(): void {
-    this.router.navigate(['/cart']);
+    this.router.navigate(['/app/cart']);
   }
 
   private prefillAddressFromClient(): void {

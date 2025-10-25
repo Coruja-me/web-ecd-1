@@ -2,29 +2,24 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private apiUrl = 'http://localhost:3000/api/auth';
-  private tokenKey = 'auth_token';
-  private roleKey = 'user_role';
+  private tokenKey = 'token';
+  private roleKey = 'role';
 
   constructor(private http: HttpClient) {}
 
   login(email: string, senha: string) {
     return this.http.post<any>(`${this.apiUrl}/login`, { email, senha }).pipe(
-      tap((res) => {
-        // salva token e papel no localStorage
-        if (res.token) {
-          localStorage.setItem(this.tokenKey, res.token);
-          localStorage.setItem(this.roleKey, res.role);
-        }
+      tap(res => {
+        localStorage.setItem(this.tokenKey, res.token);
+        localStorage.setItem(this.roleKey, res.role);
       })
     );
   }
 
-  logout() {
+  logout(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.roleKey);
   }

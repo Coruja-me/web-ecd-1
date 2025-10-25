@@ -21,11 +21,11 @@ export class OrderComponent implements OnInit {
   }
 
   newOrder(): void {
-    this.router.navigate(['/orders/new']);
+    this.router.navigate(['/app/order/new']);
   }
 
   view(order: Order): void {
-    this.router.navigate(['/orders/view', order.id]);
+    this.router.navigate(['/app/order/view', order.id]);
   }
 
   markPaid(order: Order): void {
