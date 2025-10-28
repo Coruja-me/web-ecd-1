@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import authRoutes from "./routes/auth.routes";
 import setupRoutes from "./routes/setup.routes";
+import { ClientController } from './controllers/ClientController';
 import { sequelize } from './config/database';
 import { Client } from './models/Client';
 import { User } from './models/User'; // 👈 importante importar para que o Sequelize crie a tabela
@@ -21,47 +22,11 @@ app.get('/', (req, res) => {
 });
 
 // === CRUD de Clients ===
-app.get('/api/clients', async (req, res) => {
-  try {
-    const clients = await Client.findAll();
-    res.json(clients);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Erro ao buscar clientes' });
-  }
-});
-
-app.post('/api/clients', async (req, res) => {
-  try {
-    const client = await Client.create(req.body);
-    res.json(client);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Erro ao criar cliente' });
-  }
-});
-
-app.put('/api/clients/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    await Client.update(req.body, { where: { id } });
-    res.json({ message: 'Cliente atualizado com sucesso' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Erro ao atualizar cliente' });
-  }
-});
-
-app.delete('/api/clients/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    await Client.destroy({ where: { id } });
-    res.json({ message: 'Cliente excluído com sucesso' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Erro ao excluir cliente' });
-  }
-});
+app.get('/api/clients', ClientController.getAll);
+app.get('/api/clients/:id', ClientController.getById);
+app.post('/api/clients', ClientController.create);
+app.put('/api/clients/:id', ClientController.update);
+app.delete('/api/clients/:id', ClientController.delete);
 
 // === Inicialização do servidor ===
 const PORT = 3000;

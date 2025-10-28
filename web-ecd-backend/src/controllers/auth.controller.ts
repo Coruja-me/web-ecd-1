@@ -12,13 +12,10 @@ export const login = async (req: Request, res: Response) => {
     }
 
     const user = await User.findOne({ where: { email } });
-    if (!user) {
-      return res.status(404).json({ message: "Usuário não encontrado" });
-    }
-
-    const senhaValida = await bcrypt.compare(senha, user.senha);
-    if (!senhaValida) {
-      return res.status(401).json({ message: "Senha incorreta" });
+    const senhaValida = user ? await bcrypt.compare(senha, user.senha) : false;
+    
+    if (!user || !senhaValida) {
+      return res.status(401).json({ message: "E-mail ou senha incorretos" });
     }
 
     const token = jwt.sign(

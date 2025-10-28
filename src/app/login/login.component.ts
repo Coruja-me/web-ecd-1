@@ -20,23 +20,24 @@ export class LoginComponent {
 
     this.auth.login(this.email, this.senha).subscribe({
       next: (res: any) => {
-        console.log('Login bem-sucedido:', res);
         if (this.auth.isAdmin()) {
+          // ADMIN acessa o painel de controle
           this.router.navigate(['/app/home']);
         } else if (this.auth.isClient()) {
-          this.router.navigate(['/app/clients']);
+          // CLIENT acessa sua área de pedidos
+          this.router.navigate(['/app/orders']);
         } else {
           this.erro = 'Tipo de usuário inválido.';
         }
       },
       error: (err: any) => {
-        console.error('Erro no login:', err);
         this.erro = err?.error?.message || 'Usuário ou senha incorretos.';
       },
     });
   }
 
   primeiroAcesso(): void {
-    this.router.navigate(['/app/clients/create']);
+    // Redireciona para o formulário de cadastro público (sem autenticação)
+    this.router.navigate(['/register/create']);
   }
 }

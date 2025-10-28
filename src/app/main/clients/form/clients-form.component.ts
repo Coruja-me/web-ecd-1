@@ -53,17 +53,13 @@ export class ClientsFormComponent implements OnInit {
     this.id = Number(this.route.snapshot.paramMap.get('id'));
     if (this.id) {
       this.clientService.getById(this.id).subscribe((cliente: any) => {
-        console.log('🟦 Dados recebidos do backend:', cliente);
-
         if (!cliente) return;
 
-        // ✅ Parse JSON strings do banco
         cliente.telefone = this.parseJson(cliente.telefone);
         cliente.enderecoResidencial = this.parseJson(cliente.enderecoResidencial);
         cliente.enderecosEntrega = this.parseJson(cliente.enderecosEntrega) || [];
         cliente.cartoes = this.parseJson(cliente.cartoes) || [];
 
-        // ✅ Patch nos campos principais
         this.clientForm.patchValue({
           genero: cliente.genero,
           nome: cliente.nome,
@@ -187,8 +183,21 @@ export class ClientsFormComponent implements OnInit {
         this.router.navigate(['/app/clients']);
       });
     } else {
-      this.clientService.create(payload).subscribe(() => {
-        this.router.navigate(['/app/clients']);
+      // Se está na rota /register (primeiro acesso), redireciona para login após criar
+      const isRegister = this.router.url.includes('/register');
+      
+      this.clientService.create(payload).subscribe({
+        next: (client) => {
+          if (isRegister) {
+            alert('Cadastro realizado com sucesso! Faça login para continuar.');
+            this.router.navigate(['/login']);
+          } else {
+            this.router.navigate(['/app/clients']);
+          }
+        },
+        error: (err) => {
+          alert(err?.error?.message || 'Erro ao criar cliente. Tente novamente.');
+        }
       });
     }
   }

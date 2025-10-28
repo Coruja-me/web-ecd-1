@@ -7,6 +7,11 @@ const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   {
+    path: 'register',
+    loadChildren: () =>
+      import('./main/clients/clients.module').then(m => m.ClientsModule)
+  },
+  {
     path: 'app',
     canActivate: [AuthGuard],
     loadChildren: () =>

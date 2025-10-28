@@ -25,6 +25,7 @@ export class OrderComponent implements OnInit {
   }
 
   view(order: Order): void {
+    console.log('OrderComponent.view: navegando para pedido', order.id);
     this.router.navigate(['/app/order/view', order.id]);
   }
 

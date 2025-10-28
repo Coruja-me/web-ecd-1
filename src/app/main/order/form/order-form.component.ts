@@ -32,6 +32,7 @@ export class OrderFormComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    console.log('OrderFormComponent.ngOnInit iniciado');
     this.form = this.fb.group({
       clientId: [null, Validators.required],
       clientName: [{ value: '', disabled: true }],
@@ -52,12 +53,16 @@ export class OrderFormComponent implements OnInit {
 
     this.cds = this.stockService.getAll();
     this.viewMode = this.route.snapshot.data['viewMode'] === true;
+    console.log('OrderFormComponent.viewMode:', this.viewMode);
 
     const idParam = this.route.snapshot.paramMap.get('id');
+    console.log('OrderFormComponent.idParam:', idParam);
     if (idParam) {
       this.orderId = Number(idParam);
       const order = this.orderService.getById(this.orderId);
+      console.log('OrderFormComponent.order encontrado:', order);
       if (!order) {
+        console.log('OrderFormComponent: pedido não encontrado, redirecionando');
         this.router.navigate(['/app/order']);
         return;
       }
