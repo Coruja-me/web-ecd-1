@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 
@@ -7,37 +7,63 @@ import { AuthService } from '../core/auth.service';
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   email = '';
   senha = '';
   erro = '';
+  loading = false;
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router
+  ) {}
 
+  ngOnInit(): void {
+    // Se já está logado, redireciona
+    if (this.auth.isLoggedIn()) {
+      this.redirectByRole();
+    }
+  }
+
+  /**
+   * Realiza login e redireciona automaticamente conforme role
+   * O redirecionamento é feito pelo AuthService
+   */
   login(event?: Event): void {
     if (event) event.preventDefault();
+    
     this.erro = '';
+    this.loading = true;
+
+    if (!this.email || !this.senha) {
+      this.erro = 'Preencha todos os campos.';
+      this.loading = false;
+      return;
+    }
 
     this.auth.login(this.email, this.senha).subscribe({
-      next: (res: any) => {
-        if (this.auth.isAdmin()) {
-          // ADMIN acessa o painel de controle
-          this.router.navigate(['/app/home']);
-        } else if (this.auth.isClient()) {
-          // CLIENT acessa sua área de pedidos
-          this.router.navigate(['/app/orders']);
-        } else {
-          this.erro = 'Tipo de usuário inválido.';
-        }
+      next: () => {
+        // Redirecionamento é automático via AuthService
+        this.loading = false;
       },
-      error: (err: any) => {
-        this.erro = err?.error?.message || 'Usuário ou senha incorretos.';
-      },
+      error: (err) => {
+        this.erro = err?.error?.message || err?.message || 'Usuário ou senha incorretos.';
+        this.loading = false;
+      }
     });
   }
 
+  /**
+   * Redireciona para home após login
+   */
+  private redirectByRole(): void {
+    this.router.navigate(['/app/home']);
+  }
+
+  /**
+   * Redireciona para cadastro de novos clientes
+   */
   primeiroAcesso(): void {
-    // Redireciona para o formulário de cadastro público (sem autenticação)
     this.router.navigate(['/register/create']);
   }
 }

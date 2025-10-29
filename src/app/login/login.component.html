@@ -1,38 +1,71 @@
 <section class="login-container">
-  <form class="login-card" (ngSubmit)="login($event)">
-    <h1>Bem-vindo 👋</h1>
-    <p class="subtitle">Faça login para continuar</p>
-
-    <div class="form-group">
-      <label for="email">E-mail</label>
-      <input
-        id="email"
-        type="email"
-        name="email"
-        [(ngModel)]="email"
-        placeholder="Digite seu e-mail"
-        required
-      />
+  <div class="login-card">
+    <!-- Header -->
+    <div class="login-header">
+      <h1>Bem-vindo</h1>
+      <p class="subtitle">Faça login para acessar o sistema</p>
     </div>
 
-    <div class="form-group">
-      <label for="senha">Senha</label>
-      <input
-        id="senha"
-        type="password"
-        name="senha"
-        [(ngModel)]="senha"
-        placeholder="Digite sua senha"
-        required
-      />
-    </div>
+    <!-- Formulário -->
+    <form (ngSubmit)="login($event)">
+      <div class="form-group">
+        <label for="email">
+          <span class="icon">📧</span>
+          E-mail
+        </label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="seu@email.com"
+          required
+          autocomplete="email"
+          [disabled]="loading"
+        />
+      </div>
 
-    <button type="submit" class="btn-primary">Entrar</button>
+      <div class="form-group">
+        <label for="senha">
+          <span class="icon">🔒</span>
+          Senha
+        </label>
+        <input
+          id="senha"
+          type="password"
+          name="senha"
+          [(ngModel)]="senha"
+          placeholder="••••••••"
+          required
+          autocomplete="current-password"
+          [disabled]="loading"
+        />
+      </div>
 
-    <button type="button" class="btn-link" (click)="primeiroAcesso()">
-      Primeiro Acesso
+      <!-- Mensagem de erro -->
+      <div class="error-message" *ngIf="erro">
+        <span class="error-icon">⚠️</span>
+        {{ erro }}
+      </div>
+
+      <!-- Botão de submit -->
+      <button 
+        type="submit" 
+        class="btn-primary" 
+        [disabled]="loading"
+        [class.loading]="loading"
+      >
+        <span *ngIf="!loading">Entrar</span>
+        <span *ngIf="loading" class="spinner"></span>
+      </button>
+    </form>
+
+    <!-- Link de cadastro -->
+    <button type="button" class="btn-link" (click)="primeiroAcesso()" [disabled]="loading">
+      Primeiro acesso? Cadastre-se aqui
     </button>
+  </div>
 
-    <p class="erro" *ngIf="erro">{{ erro }}</p>
-  </form>
+  <!-- Decoração de fundo -->
+  <div class="login-bg"></div>
 </section>

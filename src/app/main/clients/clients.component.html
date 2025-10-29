@@ -1,18 +1,18 @@
-<h1>Clientes</h1>
+<h1>{{ isProfileMode ? 'Meu Perfil' : 'Clientes' }}</h1>
 
-<div class="actions">
+<div *ngIf="!isProfileMode" class="actions">
   <button (click)="create()">Novo cliente</button>
   <button (click)="reload()">Recarregar</button>
 </div>
 
-<div class="search">
+<div *ngIf="!isProfileMode" class="search">
   <input type="text" placeholder="Pesquisar por nome, email ou CPF"
          [(ngModel)]="filtro" />
   <button (click)="pesquisar()">Pesquisar</button>
 </div>
 
 <table>
-  <thead>
+  <thead *ngIf="!isProfileMode">
     <tr>
       <th>ID</th>
       <th>Nome</th>
@@ -31,7 +31,7 @@
       <td>{{ c.ativo ? 'Sim' : 'Não' }}</td>
       <td>  
           <button (click)="c.id && edit(c.id)">Editar</button>
-          <button (click)="c.id && delete(c.id)">Excluir</button>
+          <button *ngIf="!isProfileMode" (click)="c.id && delete(c.id)">Excluir</button>
       </td>
     </tr>
 

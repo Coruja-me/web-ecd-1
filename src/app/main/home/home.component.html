@@ -1,13 +1,98 @@
-<section class="home-hero">
-  <div class="hero-content">
-    <h1 class="hero-title">Bem-vindo ao <span>eCD</span>!</h1>
-    <p class="hero-subtitle">O seu marketplace de CDs clássicos e raridades musicais 🎶</p>
-
-    <div class="hero-buttons">
-      <button routerLink="/adm" class="btn-primary">Acessar como ADM</button>
-      <button routerLink="/clients" class="btn-outline">Acessar como Cliente</button>
+<div class="home-container">
+  <!-- Header do Dashboard -->
+  <div class="home-header">
+    <div class="header-content">
+      <h1 class="welcome-title">Bem-vindo, {{ userName || 'Usuário' }}! 👋</h1>
+      <p class="welcome-subtitle">Ao sistema de gerenciamento eCD</p>
     </div>
   </div>
 
-  <div class="hero-bg"></div>
-</section>
+  <!-- Cards de Acesso Rápido -->
+  <div class="cards-grid">
+    <!-- Admin Cards -->
+    <div class="card" routerLink="/app/clients" *ngIf="userRole === 'ADMIN'">
+      <div class="card-icon">👥</div>
+      <h3>Clientes</h3>
+      <p>Gerencie seus clientes e informações</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+
+    <div class="card" routerLink="/app/stock" *ngIf="userRole === 'ADMIN'">
+      <div class="card-icon">📦</div>
+      <h3>Estoque</h3>
+      <p>Controle de produtos e inventário</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+
+    <div class="card" routerLink="/app/orders" *ngIf="userRole === 'ADMIN'">
+      <div class="card-icon">📋</div>
+      <h3>Pedidos</h3>
+      <p>Visualize e gerencie todos os pedidos</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+
+    <!-- Client Cards -->
+    <div class="card" routerLink="/app/profile" *ngIf="userRole === 'CLIENT'">
+      <div class="card-icon">👤</div>
+      <h3>Perfil</h3>
+      <p>Visualize e edite seus dados pessoais</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+
+    <div class="card" routerLink="/app/products" *ngIf="userRole === 'CLIENT'">
+      <div class="card-icon">🛍️</div>
+      <h3>Produtos</h3>
+      <p>Explore nossos produtos disponíveis</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+
+    <div class="card" routerLink="/app/orders" *ngIf="userRole === 'CLIENT'">
+      <div class="card-icon">📋</div>
+      <h3>Meus Pedidos</h3>
+      <p>Visualize o histórico dos seus pedidos</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+
+    <div class="card" routerLink="/app/cart" *ngIf="userRole === 'CLIENT'">
+      <div class="card-icon">🛒</div>
+      <h3>Carrinho</h3>
+      <p>Seus itens de compra</p>
+      <span class="card-badge">Disponível</span>
+    </div>
+  </div>
+
+  <!-- Área de Informações -->
+  <div class="info-section" *ngIf="userRole === 'ADMIN'">
+    <h2 class="section-title">📊 Estatísticas Rápidas</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-info">
+          <h4>Clientes</h4>
+          <p class="stat-value">{{ totalClientes || 0 }}</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-info">
+          <h4>Produtos</h4>
+          <p class="stat-value">{{ totalProdutos || 0 }}</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-info">
+          <h4>Pedidos</h4>
+          <p class="stat-value">{{ totalPedidos || 0 }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensagem para Cliente -->
+  <div class="client-welcome" *ngIf="userRole === 'CLIENT'">
+    <div class="client-icon">🛍️</div>
+    <h2>Bem-vindo ao eCD!</h2>
+    <p>Navegue pelas opções acima ou acesse o carrinho para começar suas compras.</p>
+  </div>
+</div>

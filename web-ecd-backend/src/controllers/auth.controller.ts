@@ -27,6 +27,9 @@ export const login = async (req: Request, res: Response) => {
     res.json({
       token,
       role: user.role,
+      nome: user.nome,
+      userId: user.id,
+      email: user.email,
       message: `Bem-vindo(a), ${user.nome}!`
     });
   } catch (error) {

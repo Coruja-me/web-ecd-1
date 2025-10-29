@@ -38,40 +38,70 @@ export class CheckoutComponent implements OnInit {
     });
 
     this.prefillAddressFromClient();
+    
+    // Subscribe to client changes
     this.cart.selectedClientId$.subscribe(() => {
       this.prefillAddressFromClient();
       this.loadClientCards();
     });
 
     this.state = this.cart.get();
-    this.loadClientCards();
+    
+    // Initial load
+    setTimeout(() => {
+      this.loadClientCards();
+    }, 100);
   }
 
 loadClientCards(): void {
   const clientId = this.state.clientId;
-  if (!clientId) return;
+  console.log('Loading cards for client ID:', clientId);
+  
+  if (!clientId) {
+    console.warn('No client ID found');
+    this.clientCards = [];
+    return;
+  }
 
-  this.clientsService.getById(clientId).subscribe((client: any) => {
-    console.log('Cliente retornado:', client);
+  this.clientsService.getById(clientId).subscribe({
+    next: (client: any) => {
+      console.log('Cliente retornado do checkout:', client);
 
-    let cards = client.cartoes || client.cartao || client.cards || [];
+      let cards = client?.cartoes || client?.cartao || client?.cards || [];
+      
+      console.log('Raw cards data:', cards);
 
-    if (typeof cards === 'string') {
-      try {
-        cards = JSON.parse(cards);
-      } catch (e) {
-        console.warn('Cartões não estavam em formato JSON:', cards);
+      if (typeof cards === 'string') {
+        try {
+          cards = JSON.parse(cards);
+        } catch (e) {
+          console.warn('Cartões não estavam em formato JSON:', cards);
+          cards = [];
+        }
+      }
+
+      if (!Array.isArray(cards)) {
         cards = [];
       }
+
+      this.clientCards = cards.map((c: any, i: number) => ({
+        id: c.id || i + 1,
+        numero: c.numero || c.cardNumber || '',
+        bandeira: c.bandeira || c.brand || 'Cartão',
+        validade: c.validade || '',
+        titular: c.titular || ''
+      }));
+
+      console.log('Cartões processados e carregados:', this.clientCards);
+      
+      if (this.clientCards.length === 0) {
+        console.warn('Nenhum cartão encontrado para o cliente');
+      }
+    },
+    error: (err) => {
+      console.error('Erro ao carregar cartões:', err);
+      this.clientCards = [];
     }
-
-    this.clientCards = cards.map((c: any, i: number) => ({
-      id: c.id || i + 1,
-      numero: c.numero || c.cardNumber || '',
-      bandeira: c.bandeira || c.brand || 'Cartão',
-    }));
-
-    console.log('Cartões carregados:', this.clientCards);
   });
 }
 

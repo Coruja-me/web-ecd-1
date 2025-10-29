@@ -1,16 +1,5 @@
 <h1>Carrinho</h1>
 
-<div>
-  <label>Cliente:</label>
-  <select
-    [ngModel]="state.clientId || null"
-    (ngModelChange)="setClient($event)"
-  >
-    <option [ngValue]="null">Selecione...</option>
-    <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.nome }}</option>
-  </select>
-</div>
-
 <table *ngIf="state.items.length; else vazio">
   <thead>
     <tr>

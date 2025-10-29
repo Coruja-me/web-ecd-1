@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { Order, OrderService } from './order.service';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-order',
@@ -9,15 +10,37 @@ import { Order, OrderService } from './order.service';
 })
 export class OrderComponent implements OnInit {
   orders: Order[] = [];
+  isProfileMode = false; // If true, show only current user's orders
 
-  constructor(private orderService: OrderService, private router: Router) {}
+  constructor(
+    private orderService: OrderService,
+    private router: Router,
+    private route: ActivatedRoute,
+    private auth: AuthService
+  ) {}
 
   ngOnInit(): void {
+    // Check if we need to show only current user's orders
+    this.isProfileMode = this.auth.isClient();
     this.reload();
   }
 
   reload(): void {
-    this.orders = this.orderService.getAll();
+    const allOrders = this.orderService.getAll();
+    
+    if (this.isProfileMode) {
+      // For clients, filter by current user ID
+      const currentUserId = this.auth.getUserId();
+      if (currentUserId) {
+        this.orders = allOrders.filter(order => order.clientId === currentUserId);
+      } else {
+        console.warn('User ID not found for filtering orders');
+        this.orders = [];
+      }
+    } else {
+      // For admin, show all orders
+      this.orders = allOrders;
+    }
   }
 
   newOrder(): void {

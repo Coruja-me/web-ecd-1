@@ -1,13 +1,30 @@
 <header class="app-header">
-  <div class="logo">
-    <fa-icon [icon]="faCompactDisc"></fa-icon> eCD
+  <div class="header-left">
+    <div class="logo" routerLink="/app/home">
+      <fa-icon [icon]="faCompactDisc"></fa-icon>
+      <span>eCD</span>
+    </div>
+
+    <nav>
+      <ul>
+        <li *ngFor="let nav of navFields" (click)="goTo(nav.url)">
+          {{ nav.label }}
+        </li>
+      </ul>
+    </nav>
   </div>
 
-  <nav>
-    <ul>
-      <li *ngFor="let nav of navFields" (click)="goTo(nav.url)">
-        {{ nav.label }}
-      </li>
-    </ul>
-  </nav>
+  <div class="header-right">
+    <div class="user-info">
+      <fa-icon [icon]="faUser"></fa-icon>
+      <div class="user-details">
+        <span class="user-name">{{ userName || 'Usuário' }}</span>
+        <span class="user-role">{{ getRoleLabel() }}</span>
+      </div>
+    </div>
+    
+    <button class="btn-logout" (click)="logout()" title="Sair">
+      <fa-icon [icon]="faSignOutAlt"></fa-icon>
+    </button>
+  </div>
 </header>

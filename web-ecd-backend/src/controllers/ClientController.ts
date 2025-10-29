@@ -6,27 +6,34 @@ import { User } from '../models/User';
 export const ClientController = {
   async getAll(req: Request, res: Response) {
     try {
+      console.log('📋 Buscando todos os clientes...');
       const clients = await Client.findAll();
+      console.log(`✅ Encontrados ${clients.length} clientes`);
       res.json(clients);
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: 'Erro ao buscar clientes' });
+      console.error('❌ Erro ao buscar clientes:', error);
+      res.status(500).json({ message: 'Erro ao buscar clientes', error });
     }
   },
 
   async getById(req: Request, res: Response) {
     try {
       const { id } = req.params;
+      console.log(`📋 Buscando cliente com ID: ${id}`);
+      
       const client = await Client.findByPk(id);
+      console.log('Cliente encontrado:', client ? 'Sim' : 'Não');
 
       if (!client) {
+        console.warn(`⚠️ Cliente ${id} não encontrado`);
         return res.status(404).json({ message: 'Cliente não encontrado' });
       }
 
+      console.log('✅ Dados do cliente:', JSON.stringify(client, null, 2));
       res.json(client);
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: 'Erro ao buscar cliente' });
+      console.error('❌ Erro ao buscar cliente:', error);
+      res.status(500).json({ message: 'Erro ao buscar cliente', error });
     }
   },
 

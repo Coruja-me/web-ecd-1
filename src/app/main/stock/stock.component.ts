@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { Cd, StockService } from './stock.service';
 import { CartService } from '../cart/cart.service';
 import { faPlus, faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { ClientService, Client } from '../clients/clients.service';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-stock',
@@ -12,28 +13,44 @@ import { ClientService, Client } from '../clients/clients.service';
 })
 export class StockComponent implements OnInit {
   cds: Cd[] = [];
-
   clientes: Client[] = [];
-selectedClientId: number | null = null;
+  selectedClientId: number | null = null;
   iconAdd = faPlus;
   iconEdit = faPenToSquare;
   iconTrash = faTrash;
+  isReadonly = false; // For clients viewing products
 
   constructor(
     private stockService: StockService,
     private cart: CartService,
     private router: Router,
-    private clientsService: ClientService, 
+    private clientsService: ClientService,
+    private route: ActivatedRoute,
+    private auth: AuthService
   ) {}
 
   ngOnInit(): void {
+    // Check if in readonly mode (products view for clients)
+    this.isReadonly = this.route.snapshot.data['readonly'] || false;
+    
     this.reload();
-    this.clientsService.clients$.subscribe(list => {
-    this.clientes = (list || []).filter(c => c.ativo !== false);
-  });
-  const st = this.cart.get();
-  this.selectedClientId = st.clientId ?? null;
-}
+    
+    if (!this.isReadonly) {
+      // Only load client selection for admin stock management
+      this.clientsService.clients$.subscribe(list => {
+        this.clientes = (list || []).filter(c => c.ativo !== false);
+      });
+      const st = this.cart.get();
+      this.selectedClientId = st.clientId ?? null;
+    } else {
+      // For clients, use their own ID automatically
+      const currentUserId = this.auth.getUserId();
+      if (currentUserId) {
+        this.selectedClientId = currentUserId;
+        this.cart.setClient(currentUserId);
+      }
+    }
+  }
   private reload(): void {
     this.cds = this.stockService.getAll();
   }

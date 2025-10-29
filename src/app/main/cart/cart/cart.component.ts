@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CartService, CartItem } from '../cart.service';
 import { StockService } from '../../stock/stock.service';
-import { ClientService, Client } from '../../clients/clients.service';
+import { AuthService } from '../../../core/auth.service';
 
 @Component({
   selector: 'app-cart',
@@ -11,21 +11,22 @@ import { ClientService, Client } from '../../clients/clients.service';
 })
 export class CartComponent implements OnInit {
   state = this.cart.get();
-  clients: Client[] = [];
 
   constructor(
     public cart: CartService,
     private stock: StockService,
-    private clientsService: ClientService,
-    private router: Router
+    private router: Router,
+    private auth: AuthService
   ) {}
 
   ngOnInit(): void {
-    this.clientsService.clients$.subscribe(list => {
-    this.clients = (list || []).filter(c => c.ativo !== false);
-  });
-  this.refresh();
-}
+    // Set client automatically to logged-in user
+    const currentUserId = this.auth.getUserId();
+    if (currentUserId) {
+      this.cart.setClient(currentUserId);
+    }
+    this.refresh();
+  }
 
   refresh(): void {
     this.state = this.cart.get();
@@ -66,12 +67,7 @@ export class CartComponent implements OnInit {
     this.refresh();
   }
 
-  setClient(clientIdStr: string | number | null): void {
-    const clientId =
-      clientIdStr === null || clientIdStr === '' ? null : Number(clientIdStr);
-    this.cart.setClient(clientId);
-    this.refresh();
-  }
+  // Removed setClient - now uses logged-in user automatically
 
   goCheckout(): void {
     this.router.navigate(['/app/cart/checkout']);

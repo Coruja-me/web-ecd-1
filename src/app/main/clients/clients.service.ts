@@ -54,12 +54,30 @@ export class ClientService {
   }
 
   getById(id: number): Observable<Client | undefined> {
-    const local = this.clientsSubject.value.find(c => c.id === id);
-    if (local) {
-      return of(this.ensureEnderecoObjeto(local));
-    }
+    // Always fetch from API to ensure latest data including cartoes
     return this.http.get<Client>(`${this.apiUrl}/${id}`).pipe(
-      map(c => this.ensureEnderecoObjeto(c))
+      map(c => {
+        const client = this.ensureEnderecoObjeto(c);
+        // Ensure cartoes is parsed from JSON if it's a string
+        if (client && typeof (client as any).cartoes === 'string') {
+          try {
+            (client as any).cartoes = JSON.parse((client as any).cartoes);
+          } catch {
+            console.warn('Erro ao converter cartoes para objeto');
+            (client as any).cartoes = [];
+          }
+        }
+        return client;
+      }),
+      tap(client => {
+        // Update local cache
+        const localList = this.clientsSubject.value;
+        const index = localList.findIndex(c => c.id === client?.id);
+        if (index !== -1 && client) {
+          localList[index] = client;
+          this.clientsSubject.next([...localList]);
+        }
+      })
     );
   }
 
