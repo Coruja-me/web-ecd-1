@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap, catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
 
 export type UserRole = 'ADMIN' | 'CLIENT';
 export type UserData = {
@@ -91,30 +92,57 @@ export class AuthService {
    */
   private loadUserFromStorage(): void {
     const token = localStorage.getItem(this.tokenKey);
-    const role = localStorage.getItem(this.roleKey) as UserRole;
-    const nome = localStorage.getItem(this.nomeKey);
-    const userId = localStorage.getItem(this.userIdKey);
-
-    if (token && role) {
-      this.currentUser = { 
-        token, 
-        role, 
-        nome: nome || undefined,
-        userId: userId ? parseInt(userId) : undefined
-      };
+    if (token) {
+      // Do not trust cached role/userId; validate with backend
+      this.currentUser = null;
     }
+  }
+
+  /**
+   * Validates current token against backend and refreshes user data.
+   * Clears local session if invalid or user no longer exists.
+   */
+  validateSession() {
+    const token = this.getToken();
+    if (!token) {
+      return of(null);
+    }
+
+    return this.http.get<any>(`${this.apiUrl}/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).pipe(
+      tap((res) => {
+        const newUser: UserData = {
+          token,
+          role: res.role as UserRole,
+          nome: res.nome,
+          userId: res.userId,
+          email: res.email,
+        };
+        this.setUserData(newUser);
+      }),
+      catchError((err) => {
+        this.clearStorage();
+        throw err;
+      })
+    );
   }
 
   /**
    * Faz logout e redireciona para login
    */
   logout(): void {
+    this.clearStorage();
+    this.router.navigate(['/login']);
+  }
+
+  private clearStorage(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.roleKey);
     localStorage.removeItem(this.nomeKey);
     localStorage.removeItem(this.userIdKey);
+    localStorage.removeItem(this.userEmailKey);
     this.currentUser = null;
-    this.router.navigate(['/login']);
   }
 
   /**

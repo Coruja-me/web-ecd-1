@@ -24,7 +24,8 @@ export class ClientsComponent implements OnInit {
 
   ngOnInit(): void {
     // Check if in profile mode (viewing own profile)
-    this.isProfileMode = this.route.snapshot.data['profileMode'] || false;
+    this.isProfileMode = (this.route.snapshot.data['profileMode']
+      || this.route.parent?.snapshot.data['profileMode']) || false;
 
     if (this.isProfileMode) {
       // In profile mode, only show current user's data
@@ -87,7 +88,11 @@ export class ClientsComponent implements OnInit {
   }
 
   edit(id: number): void {
-    this.router.navigate(['/app/clients/edit', id]);
+    if (this.isProfileMode) {
+      this.router.navigate(['edit', id], { relativeTo: this.route });
+    } else {
+      this.router.navigate(['/app/clients/edit', id]);
+    }
   }
 
   delete(id: number): void {

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CartService, CartItem } from '../cart.service';
 import { StockService } from '../../stock/stock.service';
+import { ClientService } from '../../clients/clients.service';
 import { AuthService } from '../../../core/auth.service';
 
 @Component({
@@ -16,15 +17,13 @@ export class CartComponent implements OnInit {
     public cart: CartService,
     private stock: StockService,
     private router: Router,
-    private auth: AuthService
+    private auth: AuthService,
+    private clientsService: ClientService
   ) {}
 
   ngOnInit(): void {
-    // Set client automatically to logged-in user
-    const currentUserId = this.auth.getUserId();
-    if (currentUserId) {
-      this.cart.setClient(currentUserId);
-    }
+    // Resolve client by email (Users and Clients have different ids)
+    this.resolveClientFromEmail();
     this.refresh();
   }
 
@@ -80,5 +79,21 @@ export class CartComponent implements OnInit {
       this.cart.clearAll();
     }
     this.refresh();
+  }
+
+  private resolveClientFromEmail(): void {
+    const email = localStorage.getItem('userEmail');
+    if (!email) return;
+    // Lazy import to avoid circular deps; service already injected
+    this.clientsService.getAll().subscribe({
+      next: (list) => {
+        const client = (list || []).find((c: any) => c.email === email);
+        if (client?.id) {
+          this.cart.setClient(client.id);
+          this.refresh();
+        }
+      },
+      error: () => {}
+    });
   }
 }

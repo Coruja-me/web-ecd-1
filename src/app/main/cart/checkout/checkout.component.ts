@@ -5,6 +5,7 @@ import { CartService } from '../cart.service';
 import { OrderService } from '../../order/order.service';
 import { StockService } from '../../stock/stock.service';
 import { ClientService } from '../../clients/clients.service';
+import { AuthService } from '../../../core/auth.service';
 
 @Component({
   selector: 'app-checkout',
@@ -25,9 +26,13 @@ export class CheckoutComponent implements OnInit {
     private stock: StockService,
     private clientsService: ClientService,
     private router: Router,
+    private auth: AuthService,
   ) {}
 
   ngOnInit(): void {
+    // Always resolve client by email to ensure correct Client.id
+    this.resolveClientFromEmail();
+
     this.form = this.fb.group({
       cep: ['', [Validators.required, Validators.minLength(8)]],
       endereco: ['', Validators.required],
@@ -53,13 +58,30 @@ export class CheckoutComponent implements OnInit {
     }, 100);
   }
 
+  private resolveClientFromEmail(): void {
+    const email = localStorage.getItem('userEmail');
+    if (!email) return;
+    this.clientsService.getAll().subscribe({
+      next: (list) => {
+        const client = (list || []).find(c => c.email === email);
+        if (client?.id) {
+          this.cart.setClient(client.id);
+          this.state = this.cart.get();
+          this.prefillAddressFromClient();
+          this.loadClientCards();
+        }
+      },
+      error: () => {}
+    });
+  }
+
 loadClientCards(): void {
   const clientId = this.state.clientId;
   console.log('Loading cards for client ID:', clientId);
   
   if (!clientId) {
-    console.warn('No client ID found');
-    this.clientCards = [];
+    console.warn('No client ID found, resolving by email...');
+    this.resolveClientFromEmail();
     return;
   }
 
@@ -180,10 +202,13 @@ loadClientCards(): void {
   private prefillAddressFromClient(): void {
     const st = this.cart.get();
     const clientId = st.clientId;
-    if (!clientId) return;
+    if (!clientId) { this.resolveClientFromEmail(); return; }
 
     this.clientsService.getById(Number(clientId)).subscribe((client: any) => {
-    const e = client?.enderecoResidencial || {};
+    let e = client?.enderecoResidencial || {};
+    if (typeof e === 'string') {
+      try { e = JSON.parse(e); } catch { e = {}; }
+    }
     if (!e || !e.cep) {
       console.warn('Nenhum endereço encontrado ou CEP ausente');
       return;
@@ -197,6 +222,6 @@ loadClientCards(): void {
     }, { emitEvent: false });
 
     console.log('Endereço preenchido automaticamente:', e);
-  });
+  }, () => this.resolveClientFromEmail() );
 }
 }

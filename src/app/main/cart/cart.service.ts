@@ -30,6 +30,13 @@ export class CartService {
 
   setClient(id: number | null) {
     this.selectedClientIdSubject.next(id);
+    if (id) {
+      // Reassign items without clientId to the selected client
+      const updated = this.items.map(i =>
+        i.clientId ? i : { ...i, clientId: id }
+      );
+      this.itemsSubject.next(updated);
+    }
   }
 
   get() {

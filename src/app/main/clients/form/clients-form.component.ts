@@ -12,6 +12,7 @@ export class ClientsFormComponent implements OnInit {
   clientForm!: FormGroup;
   currentStep = 1;
   id?: number;
+  isProfileMode = false;
 
   constructor(
     private fb: FormBuilder,
@@ -21,6 +22,8 @@ export class ClientsFormComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Detect profile mode by parent route data or URL
+    this.isProfileMode = (this.route.parent?.snapshot.data['profileMode']) || this.router.url.startsWith('/app/profile');
     this.clientForm = this.fb.group({
       genero: [null, Validators.required],
       nome: ['', [Validators.required, Validators.minLength(3)]],
@@ -180,7 +183,11 @@ export class ClientsFormComponent implements OnInit {
 
     if (this.id) {
       this.clientService.update(this.id, payload).subscribe(() => {
-        this.router.navigate(['/app/clients']);
+        if (this.isProfileMode) {
+          this.router.navigate(['/app/profile']);
+        } else {
+          this.router.navigate(['/app/clients']);
+        }
       });
     } else {
       // Se está na rota /register (primeiro acesso), redireciona para login após criar

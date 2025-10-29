@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
+import { Observable, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
@@ -15,26 +17,30 @@ export class AuthGuard implements CanActivate {
    * Role esperado deve ser passado no data da rota:
    * { path: 'orders', component: XComponent, data: { role: 'ADMIN' } }
    */
-  canActivate(route: ActivatedRouteSnapshot): boolean {
-    // Verifica se está autenticado
-    if (!this.auth.isLoggedIn()) {
-      this.router.navigate(['/login']);
-      return false;
-    }
+  canActivate(route: ActivatedRouteSnapshot): Observable<boolean> {
+    // Always validate session with backend to ensure user still exists
+    return this.auth.validateSession().pipe(
+      map(() => {
+        if (!this.auth.isLoggedIn()) {
+          this.router.navigate(['/login']);
+          return false;
+        }
 
-    // Se rota requer role específico, verifica
-    const requiredRole = route.data?.['role'];
-    if (requiredRole) {
-      const userRole = this.auth.getRole();
-      
-      if (userRole !== requiredRole) {
-        // Redireciona para página inicial do usuário
-        this.redirectToUserHome();
-        return false;
-      }
-    }
-
-    return true;
+        const requiredRole = route.data?.['role'];
+        if (requiredRole) {
+          const userRole = this.auth.getRole();
+          if (userRole !== requiredRole) {
+            this.redirectToUserHome();
+            return false;
+          }
+        }
+        return true;
+      }),
+      catchError(() => {
+        this.router.navigate(['/login']);
+        return of(false);
+      })
+    );
   }
 
   /**

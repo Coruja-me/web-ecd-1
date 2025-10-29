@@ -43,11 +43,16 @@ export class StockComponent implements OnInit {
       const st = this.cart.get();
       this.selectedClientId = st.clientId ?? null;
     } else {
-      // For clients, use their own ID automatically
-      const currentUserId = this.auth.getUserId();
-      if (currentUserId) {
-        this.selectedClientId = currentUserId;
-        this.cart.setClient(currentUserId);
+      // For clients, resolve Client.id by email (User.id != Client.id)
+      const email = localStorage.getItem('userEmail');
+      if (email) {
+        this.clientsService.getAll().subscribe(list => {
+          const client = (list || []).find(c => c.email === email);
+          if (client?.id) {
+            this.selectedClientId = client.id;
+            this.cart.setClient(client.id);
+          }
+        });
       }
     }
   }

@@ -94,16 +94,26 @@ export const ClientController = {
   async delete(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      const deleted = await Client.destroy({ where: { id } });
-
-      if (!deleted) {
+      // Find client to get email before removing
+      const client = await Client.findByPk(id);
+      if (!client) {
         return res.status(404).json({ message: 'Cliente não encontrado' });
       }
 
-      res.json({ message: 'Cliente excluído com sucesso' });
+      // Delete client
+      await Client.destroy({ where: { id } });
+
+      // Also delete corresponding user account (so they cannot log in)
+      if (client.get('email')) {
+        const email = client.get('email') as string;
+        await User.destroy({ where: { email } });
+      }
+
+      res.json({ message: 'Cliente e usuário (se existente) excluídos com sucesso' });
     } catch (error) {
       console.error(error);
       res.status(500).json({ message: 'Erro ao excluir cliente' });
     }
   },
 };
+
