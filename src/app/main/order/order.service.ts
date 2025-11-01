@@ -1,5 +1,9 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, of, BehaviorSubject } from 'rxjs';
+import { map, tap, catchError } from 'rxjs/operators';
 import { StockService } from '../stock/stock.service';
+import { AuthService } from '../../core/auth.service';
 
 export type PaymentStatus = 'PENDENTE' | 'APROVADO' | 'REPROVADO' | 'ESTORNADO';
 
@@ -14,7 +18,8 @@ export type OrderStatus =
   | 'CANCELADO';
 
 export interface OrderItem {
-  cdId: number;
+  cdId?: number; // Frontend
+  productId?: number; // Backend
   titulo: string;
   quantidade: number;
   valorUnitario: number;
@@ -24,7 +29,7 @@ export interface OrderItem {
 export interface Order {
   id: number;
   clientId: number;
-  clientName: string;
+  clientName?: string; // Opcional pois backend não retorna
   items: OrderItem[];
   total: number;
   desconto?: number;
@@ -32,8 +37,8 @@ export interface Order {
   cardId?: number | null;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
-  createdAt: Date;
-  updatedAt?: Date;
+  createdAt: Date | string;
+  updatedAt?: Date | string;
   history?: Array<{
     at: Date;
     from: OrderStatus;
@@ -43,11 +48,33 @@ export interface Order {
   }>;
 }
 
+// Interface para resposta do backend
+interface BackendOrder {
+  id: number;
+  clientId: number;
+  total: number;
+  desconto?: number;
+  cupom?: string | null;
+  status: string;
+  paymentStatus: string;
+  createdAt: string;
+  updatedAt?: string;
+  items?: Array<{
+    id: number;
+    productId: number;
+    titulo: string;
+    quantidade: number;
+    valorUnitario: number;
+    subtotal: number;
+  }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrderService {
+  private readonly API_URL = 'http://localhost:3000/api/orders';
   private readonly LS_KEY = 'orders_v1';
-  private orders: Order[] = [];
-  private nextId = 1;
+  private ordersCache: Order[] = [];
+  private ordersSubject = new BehaviorSubject<Order[]>([]);
 
   private allowed: Record<OrderStatus, OrderStatus[]> = {
     RASCUNHO: ['PROCESSANDO', 'CANCELADO'],
@@ -60,122 +87,237 @@ export class OrderService {
     CANCELADO: [],
   };
 
-  constructor(private stockService: StockService) {
-    this.load();
+  constructor(
+    private http: HttpClient,
+    private stockService: StockService,
+    private auth: AuthService
+  ) {
+    this.loadFromAPI();
   }
 
-  private load(): void {
-    try {
-      const raw = localStorage.getItem(this.LS_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as any[];
-      this.orders = (parsed ?? []).map((o) => this.ensureDefaults(o));
-      const maxId = this.orders.reduce((m, o) => Math.max(m, o.id), 0);
-      this.nextId = maxId + 1;
-    } catch {
-      this.orders = [];
-      this.nextId = 1;
+  // Carregar pedidos da API ao iniciar
+  private loadFromAPI(): void {
+    this.getAll().subscribe({
+      next: (orders) => {
+        console.log('Pedidos carregados da API:', orders.length);
+      },
+      error: (err) => {
+        console.error('Erro ao carregar pedidos:', err);
+      }
+    });
+  }
+
+  // Método privado para converter resposta do backend para Order
+  private mapBackendToOrder(backend: BackendOrder): Order {
+    return {
+      id: backend.id,
+      clientId: backend.clientId,
+      clientName: undefined, // Backend não retorna clientName
+      items: (backend.items || []).map(item => ({
+        cdId: item.productId,
+        productId: item.productId,
+        titulo: item.titulo,
+        quantidade: item.quantidade,
+        valorUnitario: Number(item.valorUnitario),
+        subtotal: Number(item.subtotal),
+      })),
+      total: Number(backend.total),
+      desconto: Number(backend.desconto || 0),
+      cupom: backend.cupom,
+      status: this.normalizeStatus(backend.status),
+      paymentStatus: this.normalizePayment(backend.paymentStatus, this.normalizeStatus(backend.status)),
+      createdAt: backend.createdAt,
+      updatedAt: backend.updatedAt,
+      history: [],
+    };
+  }
+
+  // ===== MÉTODOS HTTP =====
+
+  getAll(): Observable<Order[]> {
+    const clientId = this.auth.getClientId();
+    const params: any = {};
+    if (clientId && this.auth.getRole() === 'CLIENT') {
+      params.clientId = clientId;
     }
+
+    return this.http.get<BackendOrder[]>(this.API_URL, { params }).pipe(
+      map(orders => orders.map(o => this.mapBackendToOrder(o))),
+      tap(orders => {
+        this.ordersCache = orders;
+        this.ordersSubject.next(orders);
+      }),
+      catchError(err => {
+        console.error('Erro ao buscar pedidos:', err);
+        return of([]);
+      })
+    );
   }
 
-  private persist(): void {
-    localStorage.setItem(this.LS_KEY, JSON.stringify(this.orders));
+  getById(id: number): Observable<Order | undefined> {
+    return this.http.get<BackendOrder>(`${this.API_URL}/${id}`).pipe(
+      map(order => this.mapBackendToOrder(order)),
+      catchError(err => {
+        console.error('Erro ao buscar pedido:', err);
+        return of(undefined);
+      })
+    );
   }
 
-  getAll(): Order[] {
-    return this.orders.map((o) => this.ensureDefaults(o));
+  create(order: Omit<Order, 'id' | 'createdAt' | 'status' | 'paymentStatus'>): Observable<Order> {
+    // Converter items para formato backend (cdId -> productId)
+    const items = order.items.map(item => ({
+      productId: item.productId || item.cdId!,
+      titulo: item.titulo,
+      quantidade: item.quantidade,
+      valorUnitario: item.valorUnitario,
+      subtotal: item.subtotal || item.valorUnitario * item.quantidade,
+    }));
+
+    const payload = {
+      clientId: order.clientId,
+      items,
+      total: order.total,
+      desconto: order.desconto || 0,
+      cupom: order.cupom || null,
+      paymentStatus: 'PENDENTE',
+    };
+
+    return this.http.post<BackendOrder>(this.API_URL, payload).pipe(
+      map(backendOrder => {
+        const newOrder = this.mapBackendToOrder(backendOrder);
+        this.ordersCache.push(newOrder);
+        this.ordersSubject.next([...this.ordersCache]);
+        return newOrder;
+      }),
+      catchError(err => {
+        console.error('Erro ao criar pedido:', err);
+        throw err;
+      })
+    );
   }
 
-  getById(id: number): Order | undefined {
-    const o = this.orders.find((x) => x.id === id);
-    return o ? this.ensureDefaults(o) : undefined;
+  updateStatus(id: number, status: OrderStatus, paymentStatus?: PaymentStatus): Observable<Order> {
+    const payload: any = { status };
+    if (paymentStatus) {
+      payload.paymentStatus = paymentStatus;
+    }
+
+    return this.http.patch<BackendOrder>(`${this.API_URL}/${id}/status`, payload).pipe(
+      map(backendOrder => {
+        const updatedOrder = this.mapBackendToOrder(backendOrder);
+        const index = this.ordersCache.findIndex(o => o.id === id);
+        if (index !== -1) {
+          this.ordersCache[index] = updatedOrder;
+          this.ordersSubject.next([...this.ordersCache]);
+        }
+        return updatedOrder;
+      }),
+      catchError(err => {
+        console.error('Erro ao atualizar status do pedido:', err);
+        throw err;
+      })
+    );
   }
 
-    create(order: Omit<Order, 'id' | 'createdAt' | 'status' | 'paymentStatus'>): void {
-  const now = new Date();
-  const full: Order = {
-    ...order,
-    desconto: order.desconto ?? 0,
-    cupom: order.cupom ?? null,
-    id: this.nextId++,
-    createdAt: now,
-    updatedAt: now,
-    status: 'EM ABERTO',
-    paymentStatus: 'PENDENTE',
-    history: [],
-  };
-  this.orders.push(full);
-  this.persist();
-}
+  // ===== MÉTODOS SÍNCRONOS (para compatibilidade) =====
+
+  getAllSync(): Order[] {
+    return [...this.ordersCache];
+  }
+
+  getByIdSync(id: number): Order | undefined {
+    return this.ordersCache.find(o => o.id === id);
+  }
 
 
+  // Método update mantido para compatibilidade (usa cache)
   update(order: Order): void {
-    const idx = this.orders.findIndex((o) => o.id === order.id);
+    const idx = this.ordersCache.findIndex((o) => o.id === order.id);
     if (idx !== -1) {
-      this.orders[idx] = this.ensureDefaults({
-        ...this.orders[idx],
+      this.ordersCache[idx] = this.ensureDefaults({
+        ...this.ordersCache[idx],
         ...order,
         updatedAt: new Date(),
       });
-      this.persist();
+      this.ordersSubject.next([...this.ordersCache]);
     }
   }
 
+  // Método delete mantido para compatibilidade (apenas cache local)
   delete(id: number): void {
-    this.orders = this.orders.filter((o) => o.id !== id);
-    this.persist();
+    this.ordersCache = this.ordersCache.filter((o) => o.id !== id);
+    this.ordersSubject.next([...this.ordersCache]);
   }
 
-  transition(id: number, to: OrderStatus, by: string = 'system', reason?: string): boolean {
-    const order = this.getById(id);
-    if (!order) return false;
+  // Transition atualizado para usar API
+  transition(id: number, to: OrderStatus, by: string = 'system', reason?: string): Observable<boolean> {
+    const order = this.getByIdSync(id);
+    if (!order) {
+      return of(false);
+    }
 
     const can = this.allowed[order.status]?.includes(to);
-    if (!can) return false;
+    if (!can) {
+      return of(false);
+    }
 
-    if (to === 'APROVADA') order.paymentStatus = 'APROVADO';
-    if (to === 'REPROVADA') order.paymentStatus = 'REPROVADO';
+    let paymentStatus: PaymentStatus | undefined;
+    if (to === 'APROVADA') paymentStatus = 'APROVADO';
+    if (to === 'REPROVADA') paymentStatus = 'REPROVADO';
     if (to === 'CANCELADO' && order.paymentStatus === 'APROVADO') {
-      order.paymentStatus = 'ESTORNADO';
+      paymentStatus = 'ESTORNADO';
     }
 
-    if (to === 'APROVADA') {
-      this.stockService.decrease(
-        order.items.map((it) => ({
-          cdId: it.cdId,
-          quantidade: it.quantidade,
-        }))
-      );
-    }
+    // Atualizar status via API
+    return this.updateStatus(id, to, paymentStatus).pipe(
+      map(updatedOrder => {
+        // Baixar estoque se aprovado
+        if (to === 'APROVADA') {
+          this.stockService.decrease(
+            updatedOrder.items.map((it) => ({
+              cdId: it.cdId || it.productId!,
+              quantidade: it.quantidade,
+            }))
+          ).subscribe();
+        }
 
-    if (to === 'CANCELADO' || to === 'REPROVADA') {
-      if (
-        order.status === 'PROCESSANDO' ||
-        order.status === 'APROVADA' ||
-        order.status === 'EM ABERTO'
-      ) {
-        this.stockService.increase(
-          order.items.map((it) => ({
-            cdId: it.cdId,
-            quantidade: it.quantidade,
-          }))
-        );
-      }
-    }
+        // Repor estoque se cancelado/reprovado
+        if (to === 'CANCELADO' || to === 'REPROVADA') {
+          if (
+            order.status === 'PROCESSANDO' ||
+            order.status === 'APROVADA' ||
+            order.status === 'EM ABERTO'
+          ) {
+            this.stockService.increase(
+              updatedOrder.items.map((it) => ({
+                cdId: it.cdId || it.productId!,
+                quantidade: it.quantidade,
+              }))
+            ).subscribe();
+          }
+        }
 
-    order.history = order.history ?? [];
-    order.history.push({ at: new Date(), from: order.status, to, by, reason });
-    order.status = to;
-    order.updatedAt = new Date();
-
-    const idx = this.orders.findIndex((o) => o.id === order.id);
-    if (idx !== -1) this.orders[idx] = order;
-    this.persist();
-
-    return true;
+        return true;
+      }),
+      catchError(err => {
+        console.error('Erro ao fazer transição de status:', err);
+        return of(false);
+      })
+    );
   }
 
-  updateStatus(id: number, legacy: string): void {
+  // Método de compatibilidade para transition síncrono (usa versão assíncrona)
+  transitionSync(id: number, to: OrderStatus, by: string = 'system', reason?: string): boolean {
+    let result = false;
+    this.transition(id, to, by, reason).subscribe({
+      next: (success) => result = success,
+      error: () => result = false
+    });
+    return result;
+  }
+
+  updateStatusLegacy(id: number, legacy: string): void {
     const map = (s: string): OrderStatus | undefined => {
       const x = s.toUpperCase();
       if (x === 'PAGO') return 'APROVADA';
@@ -187,7 +329,9 @@ export class OrderService {
       return undefined;
     };
     const to = map(legacy);
-    if (to) this.transition(id, to, 'compat');
+    if (to) {
+      this.transition(id, to, 'compat').subscribe();
+    }
   }
 
   private ensureDefaults(o: any): Order {
@@ -197,19 +341,23 @@ export class OrderService {
       id: o.id,
       clientId: o.clientId,
       clientName: o.clientName,
-      items: (o.items ?? []) as OrderItem[],
+      items: (o.items ?? []).map((item: any) => ({
+        ...item,
+        cdId: item.cdId || item.productId,
+        productId: item.productId || item.cdId,
+      })),
       total: Number(o.total ?? 0),
       desconto: Number(o.desconto ?? 0),
       cupom: o.cupom ?? null,
-      createdAt: o.createdAt ? new Date(o.createdAt) : new Date(),
-      updatedAt: o.updatedAt ? new Date(o.updatedAt) : undefined,
+      createdAt: o.createdAt ? (typeof o.createdAt === 'string' ? o.createdAt : new Date(o.createdAt).toISOString()) : new Date().toISOString(),
+      updatedAt: o.updatedAt ? (typeof o.updatedAt === 'string' ? o.updatedAt : new Date(o.updatedAt).toISOString()) : undefined,
       history: o.history ?? [],
       status,
       paymentStatus,
     };
   }
 
-  private normalizeStatus(s: any): OrderStatus {
+  normalizeStatus(s: any): OrderStatus {
     if (!s) return 'EM ABERTO';
     const x = String(s).toUpperCase();
     if (x === 'EM ABERTO') return 'EM ABERTO';

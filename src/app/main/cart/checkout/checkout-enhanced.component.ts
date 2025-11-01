@@ -355,7 +355,7 @@ export class CheckoutComponent implements OnInit {
       
       if (result.success && result.order) {
         alert(`Pedido criado com sucesso!\nNúmero do pedido: ${result.order.orderNumber}`);
-        this.router.navigate(['/app/order/view', order.id]);
+        this.router.navigate(['/app/orders/view', result.order.id || result.order.orderNumber]);
       } else {
         alert(`Erro ao finalizar pedido: ${result.error}`);
       }

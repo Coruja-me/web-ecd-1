@@ -2,10 +2,25 @@ import express from 'express';
 import cors from 'cors';
 import authRoutes from "./routes/auth.routes";
 import setupRoutes from "./routes/setup.routes";
+import productsRoutes from "./routes/products.routes";
+import ordersRoutes from "./routes/orders.routes";
 import { ClientController } from './controllers/ClientController';
 import { sequelize } from './config/database';
-import { Client } from './models/Client';
 import { User } from './models/User'; // 👈 importante importar para que o Sequelize crie a tabela
+import { Product } from './models/Product';
+import { Order } from './models/Order';
+import { OrderItem } from './models/OrderItem';
+
+// Configurar relacionamentos após imports
+Order.hasMany(OrderItem, {
+  foreignKey: 'orderId',
+  as: 'items',
+});
+
+OrderItem.belongsTo(Order, {
+  foreignKey: 'orderId',
+  as: 'order',
+});
 
 const app = express();
 
@@ -15,6 +30,8 @@ app.use(express.json());
 // === Rotas principais ===
 app.use("/api/auth", authRoutes);
 app.use("/api/setup", setupRoutes);
+app.use("/api/products", productsRoutes);
+app.use("/api/orders", ordersRoutes);
 
 // === Teste rápido de API ===
 app.get('/', (req, res) => {
@@ -31,16 +48,23 @@ app.delete('/api/clients/:id', ClientController.delete);
 // === Inicialização do servidor ===
 const PORT = 3000;
 
-sequelize
-  .sync({ alter: true }) // 👈 força o Sequelize a ajustar colunas (createdAt, updatedAt, etc)
-  .then(() => {
-    console.log('✅ Banco sincronizado com sucesso');
-    app.listen(PORT, () => {
-      console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
+// Iniciar servidor mesmo se houver erro de sincronização
+app.listen(PORT, () => {
+  console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
+  
+  // Tentar sincronizar em background (sem bloquear)
+  sequelize
+    .sync({ alter: false }) // false para não recriar índices existentes
+    .then(() => {
+      console.log('✅ Banco sincronizado com sucesso');
+    })
+    .catch((err) => {
+      if (err.code === 'ER_TOO_MANY_KEYS') {
+        console.warn('⚠️ Aviso: Limite de índices na tabela Users. Operação continua normalmente.');
+      } else {
+        console.error('❌ Erro ao sincronizar banco:', err.message);
+      }
     });
-  })
-  .catch((err) => {
-    console.error('❌ Erro ao conectar no banco:', err);
-  });
+});
 
 export default app;

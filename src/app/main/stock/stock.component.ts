@@ -19,6 +19,7 @@ export class StockComponent implements OnInit {
   iconEdit = faPenToSquare;
   iconTrash = faTrash;
   isReadonly = false; // For clients viewing products
+  isAdmin = false; // Track if user is admin
 
   constructor(
     private stockService: StockService,
@@ -32,18 +33,14 @@ export class StockComponent implements OnInit {
   ngOnInit(): void {
     // Check if in readonly mode (products view for clients)
     this.isReadonly = this.route.snapshot.data['readonly'] || false;
+    // Check if user is admin
+    this.isAdmin = this.auth.getRole() === 'ADMIN';
     
     this.reload();
     
-    if (!this.isReadonly) {
-      // Only load client selection for admin stock management
-      this.clientsService.clients$.subscribe(list => {
-        this.clientes = (list || []).filter(c => c.ativo !== false);
-      });
-      const st = this.cart.get();
-      this.selectedClientId = st.clientId ?? null;
-    } else {
-      // For clients, resolve Client.id by email (User.id != Client.id)
+    // Only load client selection for clients (products view), not for admin stock management
+    if (this.isReadonly && !this.isAdmin) {
+      // For clients viewing products, resolve Client.id by email
       const email = localStorage.getItem('userEmail');
       if (email) {
         this.clientsService.getAll().subscribe(list => {
@@ -54,10 +51,22 @@ export class StockComponent implements OnInit {
           }
         });
       }
+    } else if (this.isAdmin) {
+      // Admin stock management: no client selection or cart functionality needed
+      this.selectedClientId = null;
+      this.clientes = [];
     }
   }
   private reload(): void {
-    this.cds = this.stockService.getAll();
+    this.stockService.getAll().subscribe({
+      next: (cds) => {
+        this.cds = cds;
+      },
+      error: (err) => {
+        console.error('Erro ao carregar produtos:', err);
+        this.cds = [];
+      }
+    });
   }
 
   redirectForm(): void { this.router.navigate(['/app/stock/form']); }

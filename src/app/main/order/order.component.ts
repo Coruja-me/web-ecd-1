@@ -20,59 +20,98 @@ export class OrderComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Check if we need to show only current user's orders
     this.isProfileMode = this.auth.isClient();
     this.reload();
   }
 
   reload(): void {
-    const allOrders = this.orderService.getAll();
-    
-    if (this.isProfileMode) {
-      // For clients, filter by current user ID
-      const currentUserId = this.auth.getUserId();
-      if (currentUserId) {
-        this.orders = allOrders.filter(order => order.clientId === currentUserId);
-      } else {
-        console.warn('User ID not found for filtering orders');
+    // getAll() agora retorna Observable
+    this.orderService.getAll().subscribe({
+      next: (allOrders) => {
+        if (this.isProfileMode) {
+          // For clients, filter by current clientId (prioritize) or userId
+          const clientId = this.auth.getClientId();
+          const userId = this.auth.getUserId();
+          const targetId = clientId || userId;
+          
+          if (targetId) {
+            this.orders = allOrders.filter(order => order.clientId === targetId);
+          } else {
+            console.warn('Client ID or User ID not found for filtering orders');
+            this.orders = [];
+          }
+        } else {
+          // For admin, show all orders
+          this.orders = allOrders;
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao carregar pedidos:', err);
         this.orders = [];
       }
-    } else {
-      // For admin, show all orders
-      this.orders = allOrders;
-    }
+    });
   }
 
   newOrder(): void {
-    this.router.navigate(['/app/order/new']);
+    this.router.navigate(['/app/orders/new']);
   }
 
   view(order: Order): void {
     console.log('OrderComponent.view: navegando para pedido', order.id);
-    this.router.navigate(['/app/order/view', order.id]);
+    this.router.navigate(['/app/orders/view', order.id]);
   }
 
   markPaid(order: Order): void {
-    this.orderService.updateStatus(order.id, 'PAGO');
-    this.reload();
+    this.orderService.updateStatus(order.id, 'APROVADA', 'APROVADO').subscribe({
+      next: () => this.reload(),
+      error: (err) => {
+        console.error('Erro ao marcar como pago:', err);
+        alert('Erro ao atualizar status do pedido');
+      }
+    });
   }
 
   cancel(order: Order): void {
     if (!confirm(`Cancelar o pedido #${order.id}?`)) return;
-    this.orderService.updateStatus(order.id, 'CANCELADO');
-    this.reload();
+    this.orderService.transition(order.id, 'CANCELADO', 'operador').subscribe({
+      next: (success) => {
+        if (success) {
+          this.reload();
+        } else {
+          alert('Não foi possível cancelar o pedido');
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao cancelar pedido:', err);
+        alert('Erro ao cancelar pedido');
+      }
+    });
   }
 
   send(order: Order): void {
-    const ok = this.orderService.transition(order.id, 'TRANSPORTE', 'operador');
-    if (!ok) alert('Transição inválida (Enviar)');
-    this.reload();
+    this.orderService.transition(order.id, 'TRANSPORTE', 'operador').subscribe({
+      next: (success) => {
+        if (!success) alert('Transição inválida (Enviar)');
+        this.reload();
+      },
+      error: (err) => {
+        console.error('Erro ao enviar pedido:', err);
+        alert('Erro ao atualizar status do pedido');
+      }
+    });
   }
 
   deliver(order: Order): void {
-    const ok = this.orderService.transition(order.id, 'ENTREGUE', 'operador');
-    if (!ok) alert('Transição inválida (Confirmar entrega)');
-    this.reload();
+    this.orderService.transition(order.id, 'ENTREGUE', 'operador').subscribe({
+      next: (success) => {
+        if (!success) alert('Transição inválida (Confirmar entrega)');
+        this.reload();
+      },
+      error: (err) => {
+        console.error('Erro ao confirmar entrega:', err);
+        alert('Erro ao atualizar status do pedido');
+      }
+    });
   }
 
   remove(order: Order): void {

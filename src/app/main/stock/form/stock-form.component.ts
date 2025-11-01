@@ -34,8 +34,14 @@ export class StockFormComponent implements OnInit {
     });
 
     if (this.id) {
-      const cd = this.stockService.getById(this.id);
-      if (cd) this.form.patchValue(cd);
+      this.stockService.getById(this.id).subscribe({
+        next: (cd) => {
+          if (cd) this.form.patchValue(cd);
+        },
+        error: (err) => {
+          console.error('Erro ao carregar produto:', err);
+        }
+      });
     }
   }
 
@@ -48,12 +54,26 @@ export class StockFormComponent implements OnInit {
     const payload = this.form.value;
 
     if (this.id) {
-      this.stockService.update(this.id, payload);
+      this.stockService.update(this.id, payload).subscribe({
+        next: () => {
+          this.router.navigate(['/app/stock'], { replaceUrl: true });
+        },
+        error: (err) => {
+          alert('Erro ao atualizar produto');
+          console.error(err);
+        }
+      });
     } else {
-      this.stockService.create(payload);
+      this.stockService.create(payload).subscribe({
+        next: () => {
+          this.router.navigate(['/app/stock'], { replaceUrl: true });
+        },
+        error: (err) => {
+          alert('Erro ao criar produto');
+          console.error(err);
+        }
+      });
     }
-
-    this.router.navigate(['/app/stock'], { replaceUrl: true });
   }
 
   cancel(): void {

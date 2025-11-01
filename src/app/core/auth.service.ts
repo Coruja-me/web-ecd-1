@@ -10,6 +10,7 @@ export type UserData = {
   role: UserRole;
   nome?: string;
   userId?: number;
+  clientId?: number;
   email?: string;
 };
 
@@ -20,6 +21,7 @@ export class AuthService {
   private roleKey = 'role';
   private nomeKey = 'nome';
   private userIdKey = 'userId';
+  private clientIdKey = 'clientId';
   private userEmailKey = 'userEmail';
   private currentUser: UserData | null = null;
 
@@ -37,15 +39,16 @@ export class AuthService {
     return this.http.post<any>(`${this.apiUrl}/login`, { email, senha }).pipe(
       tap(res => {
         console.log('Response from login:', res);
-        // Backend retorna: { token, role, nome, userId, email, message }
+        // Backend retorna: { token, role, nome, userId, clientId, email, message }
         const user: UserData = {
           token: res.token,
           role: res.role,
           nome: res.nome,
-          userId: res.userId,
-          email: res.email // Store email
+          userId: res.userId || null,
+          clientId: res.clientId || null, // Agora salva o clientId do backend
+          email: res.email
         };
-        
+        console.log('Setting user data:', user); // DEBUG
         this.setUserData(user);
         this.redirectAfterLogin(user.role);
       }),
@@ -69,13 +72,27 @@ export class AuthService {
    * Salva dados do usuário no localStorage
    */
   private setUserData(user: UserData): void {
+    console.log('Setting user data with:', JSON.stringify(user, null, 2)); // DEBUG
     localStorage.setItem(this.tokenKey, user.token);
     localStorage.setItem(this.roleKey, user.role);
     if (user.nome) {
       localStorage.setItem(this.nomeKey, user.nome);
     }
-    if (user.userId) {
+    if (user.userId !== undefined && user.userId !== null) {
+      console.log('Storing userId:', user.userId, 'type:', typeof user.userId); // DEBUG
       localStorage.setItem(this.userIdKey, user.userId.toString());
+      const stored = localStorage.getItem(this.userIdKey);
+      console.log('Verified userId in localStorage:', stored); // DEBUG
+    } else {
+      console.warn('No userId found in user data:', user);
+    }
+    // IMPORTANTE: Salvar clientId quando disponível (para role CLIENT)
+    if (user.clientId !== undefined && user.clientId !== null) {
+      console.log('Storing clientId:', user.clientId, 'type:', typeof user.clientId); // DEBUG
+      localStorage.setItem(this.clientIdKey, user.clientId.toString());
+      console.log('clientId saved to localStorage:', user.clientId);
+    } else {
+      console.warn('No clientId found in user data (may be normal for ADMIN role)');
     }
     // Store user email for client lookup
     if (user.email) {
@@ -113,7 +130,7 @@ export class AuthService {
     }).pipe(
       tap((res) => {
         const newUser: UserData = {
-          token,
+        token, 
           role: res.role as UserRole,
           nome: res.nome,
           userId: res.userId,
@@ -207,6 +224,27 @@ export class AuthService {
       return userId;
     } catch (error) {
       console.error('Error getting userId:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Obtém o clientId do usuário atual (apenas para role CLIENT)
+   */
+  getClientId(): number | null {
+    try {
+      const clientIdStr = localStorage.getItem(this.clientIdKey);
+      if (!clientIdStr) {
+        return null;
+      }
+      const clientId = parseInt(clientIdStr);
+      if (isNaN(clientId)) {
+        console.warn('Invalid clientId in localStorage:', clientIdStr);
+        return null;
+      }
+      return clientId;
+    } catch (error) {
+      console.error('Error getting clientId:', error);
       return null;
     }
   }

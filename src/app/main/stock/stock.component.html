@@ -2,7 +2,8 @@
   <header class="header-estoque-container">
     <h1>{{ isReadonly ? 'Produtos Disponíveis' : 'Estoque de CDs' }}</h1>
 
-    <label *ngIf="!isReadonly" class="cliente-select">
+    <!-- Seleção de cliente apenas para clientes visualizando produtos (readonly mode) -->
+    <label *ngIf="isReadonly && !isAdmin" class="cliente-select">
       Cliente:
       <select [(ngModel)]="selectedClientId" (change)="onClientChange()">
         <option [ngValue]="null">Selecione...</option>
@@ -10,7 +11,8 @@
       </select>
     </label>
 
-    <button *ngIf="!isReadonly" type="button" class="new-product-button" (click)="redirectForm()">
+    <!-- Botão novo produto apenas para admin -->
+    <button *ngIf="isAdmin" type="button" class="new-product-button" (click)="redirectForm()">
       <fa-icon [icon]="iconAdd"></fa-icon>
       Novo CD
     </button>
@@ -43,15 +45,17 @@
           <td>{{ cd.ativo ? 'Ativo' : 'Inativo' }}</td>
 
           <td class="actions-field">
+            <!-- Botão de adicionar ao carrinho apenas para clientes (readonly mode) -->
             <button
+              *ngIf="isReadonly && !isAdmin"
               (click)="addToCart(cd)"
               [disabled]="!selectedClientId || !cd.ativo || cd.estoque <= 0"
               title="Adicionar ao carrinho">
               + Carrinho
             </button>
 
-            <!-- Edit and Delete buttons only for admin (not in readonly mode) -->
-            <ng-container *ngIf="!isReadonly">
+            <!-- Botões de editar e excluir apenas para admin -->
+            <ng-container *ngIf="isAdmin">
               <button (click)="edit(cd)" title="Editar">
                 <fa-icon [icon]="iconEdit"></fa-icon>
               </button>

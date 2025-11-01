@@ -74,7 +74,7 @@ export class SalesService {
     }
 
     // Verificar estoque
-    const cd = this.stockService.getById(item.cdId);
+    const cd = this.stockService.getByIdSync(item.cdId);
     if (!cd || !cd.ativo) {
       return { success: false, error: 'Produto não disponível' };
     }
@@ -112,7 +112,7 @@ export class SalesService {
     }
 
     // Verificar estoque
-    const cd = this.stockService.getById(cdId);
+    const cd = this.stockService.getByIdSync(cdId);
     if (!cd || !cd.ativo) {
       return { success: false, error: 'Produto não disponível' };
     }
@@ -302,7 +302,7 @@ export class SalesService {
 
     // Verificar estoque novamente
     for (const item of summary.items) {
-      const cd = this.stockService.getById(item.cdId);
+      const cd = this.stockService.getByIdSync(item.cdId);
       if (!cd || cd.estoque < item.quantidade) {
         return { success: false, error: `Produto "${item.titulo}" sem estoque suficiente` };
       }

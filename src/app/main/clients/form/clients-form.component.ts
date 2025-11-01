@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ClientService, Client } from '../clients.service';
+import { AuthService } from '../../../core/auth.service';
 
 @Component({
   selector: 'app-clients-form',
@@ -18,12 +19,22 @@ export class ClientsFormComponent implements OnInit {
     private fb: FormBuilder,
     private clientService: ClientService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private auth: AuthService
   ) {}
 
   ngOnInit(): void {
     // Detect profile mode by parent route data or URL
     this.isProfileMode = (this.route.parent?.snapshot.data['profileMode']) || this.router.url.startsWith('/app/profile');
+    
+    // Se estiver no modo perfil e não tiver ID na rota, usar clientId do auth
+    this.id = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.isProfileMode && !this.id) {
+      // Usar clientId ou userId do AuthService para modo perfil
+      const clientId = this.auth.getClientId();
+      this.id = clientId || this.auth.getUserId() || undefined;
+    }
+    
     this.clientForm = this.fb.group({
       genero: [null, Validators.required],
       nome: ['', [Validators.required, Validators.minLength(3)]],
@@ -186,7 +197,7 @@ export class ClientsFormComponent implements OnInit {
         if (this.isProfileMode) {
           this.router.navigate(['/app/profile']);
         } else {
-          this.router.navigate(['/app/clients']);
+        this.router.navigate(['/app/clients']);
         }
       });
     } else {

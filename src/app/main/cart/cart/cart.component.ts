@@ -48,7 +48,7 @@ export class CartComponent implements OnInit {
   }
 
   updateQty(it: CartItem, qtd: number): void {
-    const cd = this.stock.getById(it.cdId);
+    const cd = this.stock.getByIdSync(it.cdId);
     if (!cd) return;
     const max = Number(cd.estoque ?? 0);
     const val = Math.max(0, Math.min(max, Number(qtd)));

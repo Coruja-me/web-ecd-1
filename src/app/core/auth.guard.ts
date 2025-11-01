@@ -21,20 +21,20 @@ export class AuthGuard implements CanActivate {
     // Always validate session with backend to ensure user still exists
     return this.auth.validateSession().pipe(
       map(() => {
-        if (!this.auth.isLoggedIn()) {
-          this.router.navigate(['/login']);
-          return false;
-        }
+    if (!this.auth.isLoggedIn()) {
+      this.router.navigate(['/login']);
+      return false;
+    }
 
-        const requiredRole = route.data?.['role'];
-        if (requiredRole) {
-          const userRole = this.auth.getRole();
-          if (userRole !== requiredRole) {
-            this.redirectToUserHome();
-            return false;
-          }
-        }
-        return true;
+    const requiredRole = route.data?.['role'];
+    if (requiredRole) {
+      const userRole = this.auth.getRole();
+      if (userRole !== requiredRole) {
+        this.redirectToUserHome();
+        return false;
+      }
+    }
+    return true;
       }),
       catchError(() => {
         this.router.navigate(['/login']);

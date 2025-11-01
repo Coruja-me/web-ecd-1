@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { User } from "../models/User";
-import { Client } from "../models/Client";
 
 export const login = async (req: Request, res: Response) => {
   try {
@@ -12,23 +11,37 @@ export const login = async (req: Request, res: Response) => {
       return res.status(400).json({ message: "E-mail e senha são obrigatórios" });
     }
 
-    const user = await User.findOne({ where: { email } });
-    const senhaValida = user ? await bcrypt.compare(senha, user.senha) : false;
+    console.log(`🔍 Tentativa de login para: ${email}`);
     
-    if (!user || !senhaValida) {
+    const user = await User.findOne({ where: { email } });
+    
+    if (!user) {
+      console.log(`❌ Usuário não encontrado: ${email}`);
       return res.status(401).json({ message: "E-mail ou senha incorretos" });
     }
 
-    // Para usuários CLIENT, garanta que o Client correspondente exista e esteja ativo
+    console.log(`✅ Usuário encontrado: ${user.nome} (ID: ${user.id}, Role: ${user.role})`);
+    
+    const senhaValida = await bcrypt.compare(senha, user.senha);
+    
+    if (!senhaValida) {
+      console.log(`❌ Senha inválida para usuário: ${email}`);
+      return res.status(401).json({ message: "E-mail ou senha incorretos" });
+    }
+
+    console.log(`✅ Senha válida para usuário: ${email}`);
+
+    // O próprio id do User será usado como clientId para CLIENT
+    let clientId = null;
     if (user.role === "CLIENT") {
-      const client = await Client.findOne({ where: { email: user.email } });
-      if (!client || (client as any).ativo === false) {
-        return res.status(401).json({ message: "Conta de cliente inexistente ou inativa" });
+      clientId = user.id;
+      if (user.ativo === false) {
+        return res.status(401).json({ message: "Conta de cliente inativa" });
       }
     }
 
     const token = jwt.sign(
-      { id: user.id, role: user.role }, 
+      { id: user.id, role: user.role, clientId }, 
       process.env.JWT_SECRET || "ecd_secret",
       { expiresIn: "8h" }
     );
@@ -38,6 +51,7 @@ export const login = async (req: Request, res: Response) => {
       role: user.role,
       nome: user.nome,
       userId: user.id,
+      clientId: clientId,
       email: user.email,
       message: `Bem-vindo(a), ${user.nome}!`
     });
@@ -53,22 +67,18 @@ export const me = async (req: Request, res: Response) => {
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ message: "Não autenticado" });
     }
-
     const token = authHeader.split(" ")[1];
     const secret = process.env.JWT_SECRET || "ecd_secret";
-
     let payload: any;
     try {
       payload = jwt.verify(token, secret) as { id: number; role: string };
     } catch (err) {
       return res.status(401).json({ message: "Token inválido ou expirado" });
     }
-
     const user = await User.findByPk(payload.id);
     if (!user) {
       return res.status(401).json({ message: "Usuário não existe mais" });
     }
-
     return res.json({
       userId: user.id,
       email: user.email,

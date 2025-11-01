@@ -11,6 +11,14 @@ export class User extends Model {
   public email!: string;
   public senha!: string;
   public role!: "ADMIN" | "CLIENT";
+  public genero?: string;
+  public dataNascimento?: Date;
+  public cpf?: string;
+  public ativo?: boolean;
+  public telefone?: any;
+  public enderecoResidencial?: any;
+  public enderecosEntrega?: any;
+  public cartoes?: any;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
 }
@@ -43,6 +51,43 @@ User.init(
       allowNull: false,
       defaultValue: "CLIENT",
     },
+    genero: {
+      type: DataTypes.STRING(10),
+      allowNull: true,
+    },
+    dataNascimento: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
+    },
+    cpf: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      unique: true,
+    },
+    ativo: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+    telefone: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'Armazena tipo, ddd e número',
+    },
+    enderecoResidencial: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'Endereço principal do usuário',
+    },
+    enderecosEntrega: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'Lista de endereços alternativos de entrega',
+    },
+    cartoes: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'Lista de cartões cadastrados',
+    },
     // 🕒 timestamps automáticos
     createdAt: {
       type: DataTypes.DATE,
@@ -58,6 +103,6 @@ User.init(
   {
     sequelize,
     tableName: "Users",
-    timestamps: true, // 👈 mantém os campos e evita erros de default value
+    timestamps: true,
   }
 );

@@ -7,16 +7,20 @@ export interface Client {
   id?: number;
   nome: string;
   email: string;
-  cpf: string;
-  ativo: boolean;
-  cartoes?: Cartao[];
-
+  cpf?: string; // Opcional pois pode não estar preenchido
+  ativo?: boolean;
+  role?: 'ADMIN' | 'CLIENT'; // Adicionar role para compatibilidade com User
+  cartoes?: Cartao[] | any; // Pode vir como JSON string do backend
+  telefone?: any;
   enderecoResidencial?: {
     cep?: string;
     logradouro?: string;
     numero?: string;
     observacoes?: string;
-  };
+  } | any;
+  enderecosEntrega?: any[];
+  genero?: string;
+  dataNascimento?: string;
 }
 
 export interface Cartao {
@@ -117,7 +121,7 @@ export class ClientService {
       (c) =>
         c.nome.toLowerCase().includes(filtro.toLowerCase()) ||
         c.email.toLowerCase().includes(filtro.toLowerCase()) ||
-        c.cpf.includes(filtro)
+        (c.cpf?.includes(filtro) ?? false)
     );
   }
 }

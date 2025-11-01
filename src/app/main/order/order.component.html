@@ -20,7 +20,7 @@
   <tbody>
     <tr *ngFor="let o of orders">
       <td>{{ o.id }}</td>
-      <td>{{ o.clientName }}</td>
+      <td>{{ o.clientName || 'Cliente #' + o.clientId }}</td>
       <td>{{ o.createdAt | date:'short' }}</td>
       <td>R$ {{ o.total | number:'1.2-2' }}</td>
       <td>{{ o.status }}</td>

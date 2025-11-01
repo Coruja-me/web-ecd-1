@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-
-
+import { HttpClient } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
+import { map, tap, catchError } from 'rxjs/operators';
 
 export interface Cd {
   id: number;
@@ -16,70 +17,123 @@ export interface Cd {
 
 @Injectable({ providedIn: 'root' })
 export class StockService {
-  private cds: Cd[] = [
-    {
-      id: 1,
-      titulo: 'Greatest Hits',
-      artista: 'Queen',
-      ano: 1981,
-      categoria: 'Rock',
-      estoque: 10,
-      valorCusto: 20.0,
-      valorVenda: 35.0,
-      ativo: true
-    },
-    {
-      id: 2,
-      titulo: 'Thriller',
-      artista: 'Michael Jackson',
-      ano: 1982,
-      categoria: 'Pop',
-      estoque: 5,
-      valorCusto: 25.0,
-      valorVenda: 50.0,
-      ativo: true
-    }
-  ];
+  private apiUrl = 'http://localhost:3000/api/products';
+  private cdsCache: Cd[] = [];
 
-  getAll(): Cd[] {
-    return [...this.cds];
+  constructor(private http: HttpClient) {
+    this.loadFromAPI();
   }
 
-  getById(id: number): Cd | undefined {
-    return this.cds.find(c => c.id === id);
+  private loadFromAPI(): void {
+    this.getAll().subscribe();
   }
 
-  create(input: Omit<Cd, 'id'>): Cd {
-    const nextId = this.cds.length ? Math.max(...this.cds.map(c => c.id)) + 1 : 1;
-    const created: Cd = { id: nextId, ...input };
-    this.cds.push(created);
-    return created;
+  getAll(): Observable<Cd[]> {
+    return this.http.get<Cd[]>(this.apiUrl).pipe(
+      map(products => products.map(p => ({
+        id: p.id,
+        titulo: p.titulo,
+        artista: p.artista,
+        ano: p.ano,
+        categoria: p.categoria,
+        estoque: p.estoque,
+        valorCusto: p.valorCusto,
+        valorVenda: p.valorVenda,
+        ativo: p.ativo
+      }))),
+      tap(products => {
+        this.cdsCache = products;
+      }),
+      catchError(err => {
+        console.error('Erro ao buscar produtos da API:', err);
+        // Fallback para cache ou array vazio
+        return of(this.cdsCache);
+      })
+    );
   }
 
-  update(id: number, input: Omit<Cd, 'id'>): void {
-    const i = this.cds.findIndex(c => c.id === id);
-    if (i > -1) this.cds[i] = { id, ...input };
+  getById(id: number): Observable<Cd | undefined> {
+    return this.http.get<Cd>(`${this.apiUrl}/${id}`).pipe(
+      map(product => ({
+        id: product.id,
+        titulo: product.titulo,
+        artista: product.artista,
+        ano: product.ano,
+        categoria: product.categoria,
+        estoque: product.estoque,
+        valorCusto: product.valorCusto,
+        valorVenda: product.valorVenda,
+        ativo: product.ativo
+      })),
+      catchError(() => {
+        // Fallback para cache
+        return of(this.cdsCache.find(c => c.id === id));
+      })
+    );
   }
 
-  delete(id: number): void {
-    this.cds = this.cds.filter(c => c.id !== id);
+  // Método síncrono para compatibilidade com código existente
+  getByIdSync(id: number): Cd | undefined {
+    return this.cdsCache.find(c => c.id === id);
   }
 
-  decrease(items: Array<{ cdId: number; quantidade: number }>): void {
-    items.forEach(it => {
-      const cd = this.cds.find(c => c.id === it.cdId);
-      if (!cd) return;
-      const atual = Number(cd.estoque ?? 0);
-      cd.estoque = Math.max(0, atual - Number(it.quantidade ?? 0));
+  // Método síncrono para getAll (retorna cache)
+  getAllSync(): Cd[] {
+    return [...this.cdsCache];
+  }
+
+  create(input: Omit<Cd, 'id'>): Observable<Cd> {
+    return this.http.post<Cd>(this.apiUrl, input).pipe(
+      tap(() => this.loadFromAPI())
+    );
+  }
+
+  update(id: number, input: Omit<Cd, 'id'>): Observable<Cd> {
+    return this.http.put<Cd>(`${this.apiUrl}/${id}`, input).pipe(
+      tap(() => this.loadFromAPI())
+    );
+  }
+
+  delete(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}`).pipe(
+      tap(() => this.loadFromAPI())
+    );
+  }
+
+  decrease(items: Array<{ cdId: number; quantidade: number }>): Observable<any> {
+    const requests = items.map(it => 
+      this.http.patch(`${this.apiUrl}/${it.cdId}/stock`, {
+        quantidade: it.quantidade,
+        operation: 'decrease'
+      })
+    );
+    // Executar todas as requisições e depois recarregar
+    return new Observable(observer => {
+      Promise.all(requests.map(req => req.toPromise()))
+        .then(() => {
+          this.loadFromAPI();
+          observer.next({});
+          observer.complete();
+        })
+        .catch(err => observer.error(err));
     });
   }
 
-  increase(items: Array<{ cdId: number; quantidade: number }>): void {
-    items.forEach(it => {
-      const cd = this.cds.find(c => c.id === it.cdId);
-      if (!cd) return;
-      const atual = Number(cd.estoque ?? 0);
-      cd.estoque = atual + Number(it.quantidade ?? 0);
+  increase(items: Array<{ cdId: number; quantidade: number }>): Observable<any> {
+    const requests = items.map(it => 
+      this.http.patch(`${this.apiUrl}/${it.cdId}/stock`, {
+        quantidade: it.quantidade,
+        operation: 'increase'
+      })
+    );
+    return new Observable(observer => {
+      Promise.all(requests.map(req => req.toPromise()))
+        .then(() => {
+          this.loadFromAPI();
+          observer.next({});
+          observer.complete();
+        })
+        .catch(err => observer.error(err));
     });
   }
 }

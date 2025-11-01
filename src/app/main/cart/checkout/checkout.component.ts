@@ -59,20 +59,17 @@ export class CheckoutComponent implements OnInit {
   }
 
   private resolveClientFromEmail(): void {
-    const email = localStorage.getItem('userEmail');
-    if (!email) return;
-    this.clientsService.getAll().subscribe({
-      next: (list) => {
-        const client = (list || []).find(c => c.email === email);
-        if (client?.id) {
-          this.cart.setClient(client.id);
-          this.state = this.cart.get();
-          this.prefillAddressFromClient();
-          this.loadClientCards();
-        }
-      },
-      error: () => {}
-    });
+    const userId = this.auth.getUserId();
+    if (!userId) {
+      console.warn('No userId found in auth service');
+      return;
+    }
+    
+    // Usar o ID do usuário logado diretamente
+    this.cart.setClient(userId);
+    this.state = this.cart.get();
+    this.prefillAddressFromClient();
+    this.loadClientCards();
   }
 
 loadClientCards(): void {
@@ -180,18 +177,37 @@ loadClientCards(): void {
         desconto: resumo.desconto || 0,
         cupom: resumo.cupom || null,
         cardId: this.form.get('cardId')?.value
+      }).subscribe({
+        next: (newOrder) => {
+          if (!newOrder) {
+            alert('Falha ao criar pedido.');
+            return;
+          }
+
+          const cardId = this.form.get('cardId')?.value;
+          if (cardId) {
+            alert(`Pagamento aprovado com cartão: ****${String(cardId).slice(-4)}`);
+          } else {
+            alert('Pedido criado com sucesso! O pagamento será processado separadamente.');
+          }
+
+          this.orders.transition(newOrder.id, 'APROVADA', 'checkout').subscribe({
+            next: () => {
+              this.cart.clearAll();
+              this.router.navigate(['/app/orders/view', newOrder.id]);
+            },
+            error: (err) => {
+              console.error('Erro ao fazer transição do pedido:', err);
+              this.cart.clearAll();
+              this.router.navigate(['/app/orders/view', newOrder.id]);
+            }
+          });
+        },
+        error: (err) => {
+          console.error('Erro ao criar pedido:', err);
+          alert('Erro ao criar pedido. Tente novamente.');
+        }
       });
-
-      const last = this.orders.getAll().slice(-1)[0];
-      if (!last) {
-        alert('Falha ao criar pedido.');
-        return;
-      }
-
-      alert(`Pagamento aprovado com cartão: ****${this.form.get('cardId')?.value?.slice(-4)}`);
-      this.orders.transition(last.id, 'APROVADA', 'checkout');
-      this.cart.clearAll();
-      this.router.navigate(['/app/order/view', last.id]);
     });
   }
 

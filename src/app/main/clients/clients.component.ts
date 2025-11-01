@@ -40,39 +40,39 @@ export class ClientsComponent implements OnInit {
   }
 
   private loadCurrentUserProfile(): void {
-    // Load only current user's data
-    // Since Users and Clients are separate, find by email instead of ID
-    const userEmail = localStorage.getItem('userEmail');
+    // Agora Users e Clients são unificados - usar clientId diretamente
+    let clientId = this.auth.getClientId();
     
-    console.log('userEmail from localStorage:', userEmail);
+    // Se não tiver clientId (role ADMIN), usar userId como fallback
+    if (!clientId) {
+      clientId = this.auth.getUserId();
+    }
     
-    console.log('Loading profile for user email:', userEmail);
-    
-    if (!userEmail) {
-      console.warn('User email not found');
+    if (!clientId) {
+      console.warn('No clientId or userId found in auth service');
       this.clients = [];
       this.clientesFiltrados = [];
       return;
     }
     
-    // Force load from API and filter by email
-    this.clientsService.getAll().subscribe({
-      next: (list) => {
-        console.log('All clients from API:', list);
-        // Filter by email since Users and Clients are separate
-        this.clients = (list || []).filter(c => c.email === userEmail);
-        console.log('Filtered clients for profile:', this.clients);
-        this.clientesFiltrados = [...this.clients];
-        
-        if (this.clients.length === 0) {
-          console.warn('No client found with email:', userEmail);
+    console.log('Loading profile for client ID:', clientId);
+    
+    // Buscar diretamente pelo ID
+    this.clientsService.getById(clientId).subscribe({
+      next: (client) => {
+        if (client) {
+          this.clients = [client];
+          this.clientesFiltrados = [client];
+          this.currentUserId = client.id || null;
+          console.log('Profile loaded successfully:', client);
         } else {
-          // Store the client ID for later use
-          this.currentUserId = this.clients[0].id || null;
+          console.warn('No client found with ID:', clientId);
+          this.clients = [];
+          this.clientesFiltrados = [];
         }
       },
       error: (err) => {
-        console.error('Error loading clients:', err);
+        console.error('Error loading client profile:', err);
         this.clients = [];
         this.clientesFiltrados = [];
       }
@@ -91,7 +91,7 @@ export class ClientsComponent implements OnInit {
     if (this.isProfileMode) {
       this.router.navigate(['edit', id], { relativeTo: this.route });
     } else {
-      this.router.navigate(['/app/clients/edit', id]);
+    this.router.navigate(['/app/clients/edit', id]);
     }
   }
 
