@@ -2,7 +2,7 @@
 
 ## Sobre
 
-Projeto desenvolvido por Cauã Vieira e Felipe Pretto para a matéria de Laboratório de Engenharia de Software, ministrada pelo professor Rodrigo.
+Projeto desenvolvido por Felipe Pretto para a matéria de Laboratório de Engenharia de Software, ministrada pelo professor Rodrigo.
 
 ## Tutoriais
 
