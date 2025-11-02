@@ -22,7 +22,7 @@ export class CartComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Resolve client by email (Users and Clients have different ids)
+
     this.resolveClientFromEmail();
     this.refresh();
   }
@@ -66,7 +66,6 @@ export class CartComponent implements OnInit {
     this.refresh();
   }
 
-  // Removed setClient - now uses logged-in user automatically
 
   goCheckout(): void {
     this.router.navigate(['/app/cart/checkout']);
@@ -84,7 +83,7 @@ export class CartComponent implements OnInit {
   private resolveClientFromEmail(): void {
     const email = localStorage.getItem('userEmail');
     if (!email) return;
-    // Lazy import to avoid circular deps; service already injected
+
     this.clientsService.getAll().subscribe({
       next: (list) => {
         const client = (list || []).find((c: any) => c.email === email);

@@ -1,71 +1,132 @@
 <main class="estoque-container">
-  <header class="header-estoque-container">
-    <h1>{{ isReadonly ? 'Produtos Disponíveis' : 'Estoque de CDs' }}</h1>
+  <!-- MODO PRODUTOS (readonly): Visualização com cards -->
+  <div *ngIf="isReadonly" class="products-view">
+    <header class="products-header">
+      <h1>Produtos Disponíveis</h1>
+      
+      <!-- Seleção de cliente -->
+      <div *ngIf="!isAdmin" class="client-select-wrapper">
+        <label class="client-select-label">Cliente:</label>
+        <select 
+          class="client-select" 
+          [(ngModel)]="selectedClientId" 
+          (change)="onClientChange()">
+          <option [ngValue]="null">Selecione...</option>
+          <option *ngFor="let c of clientes" [ngValue]="c.id">{{ c.nome }}</option>
+        </select>
+      </div>
+    </header>
 
-    <!-- Seleção de cliente apenas para clientes visualizando produtos (readonly mode) -->
-    <label *ngIf="isReadonly && !isAdmin" class="cliente-select">
-      Cliente:
-      <select [(ngModel)]="selectedClientId" (change)="onClientChange()">
-        <option [ngValue]="null">Selecione...</option>
-        <option *ngFor="let c of clientes" [ngValue]="c.id">{{ c.nome }}</option>
-      </select>
-    </label>
+    <!-- Grid de produtos -->
+    <div class="products-grid">
+      <div *ngFor="let cd of cds" class="product-card" [class.inactive]="!cd.ativo || cd.estoque <= 0">
+        <div class="product-header">
+          <div class="product-badge" [class.active]="cd.ativo" [class.inactive]="!cd.ativo">
+            {{ cd.ativo && cd.estoque > 0 ? 'Disponível' : 'Indisponível' }}
+          </div>
+        </div>
+        
+        <div class="product-body">
+          <div class="product-icon">💿</div>
+          <h3 class="product-title">{{ cd.titulo }}</h3>
+          <p class="product-artist">{{ cd.artista }}</p>
+          
+          <div class="product-info">
+            <div class="info-row">
+              <span class="info-label">Ano:</span>
+              <span class="info-value">{{ cd.ano }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Categoria:</span>
+              <span class="info-value">{{ cd.categoria }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Estoque:</span>
+              <span class="info-value">{{ cd.estoque }} unidades</span>
+            </div>
+          </div>
+          
+          <div class="product-price">
+            <span class="price-label">Preço:</span>
+            <span class="price-value">R$ {{ cd.valorVenda | number:'1.2-2' }}</span>
+          </div>
+        </div>
+        
+        <div class="product-footer">
+          <button
+            *ngIf="!isAdmin"
+            class="btn primary"
+            (click)="addToCart(cd)"
+            [disabled]="!selectedClientId || !cd.ativo || cd.estoque <= 0"
+            title="Adicionar ao carrinho">
+            🛒 Adicionar ao Carrinho
+          </button>
+        </div>
+      </div>
+      
+      <!-- Mensagem quando não há produtos -->
+      <div *ngIf="cds.length === 0" class="empty-state">
+        <p>Nenhum produto disponível no momento.</p>
+      </div>
+    </div>
+  </div>
 
-    <!-- Botão novo produto apenas para admin -->
-    <button *ngIf="isAdmin" type="button" class="new-product-button" (click)="redirectForm()">
-      <fa-icon [icon]="iconAdd"></fa-icon>
-      Novo CD
-    </button>
-  </header>
+  <!-- MODO ADMIN (estoque): Tabela melhorada -->
+  <div *ngIf="!isReadonly" class="stock-view">
+    <header class="stock-header">
+      <h1>Estoque de CDs</h1>
+      <button *ngIf="isAdmin" type="button" class="btn primary" (click)="redirectForm()">
+        <fa-icon [icon]="iconAdd"></fa-icon>
+        Novo CD
+      </button>
+    </header>
 
-  <section class="estoque-list">
-    <table class="table-estoque">
-      <thead>
-        <tr>
-          <th>Título</th>
-          <th>Artista</th>
-          <th>Ano</th>
-          <th>Categoria</th>
-          <th>Quantidade</th>
-          <th>Valor de Custo</th>
-          <th>Valor de Venda</th>
-          <th>Status</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let cd of cds">
-          <td>{{ cd.titulo }}</td>
-          <td>{{ cd.artista }}</td>
-          <td>{{ cd.ano }}</td>
-          <td>{{ cd.categoria }}</td>
-          <td>{{ cd.estoque }}</td>
-          <td>R$ {{ cd.valorCusto | number:'1.2-2' }}</td>
-          <td>R$ {{ cd.valorVenda | number:'1.2-2' }}</td>
-          <td>{{ cd.ativo ? 'Ativo' : 'Inativo' }}</td>
-
-          <td class="actions-field">
-            <!-- Botão de adicionar ao carrinho apenas para clientes (readonly mode) -->
-            <button
-              *ngIf="isReadonly && !isAdmin"
-              (click)="addToCart(cd)"
-              [disabled]="!selectedClientId || !cd.ativo || cd.estoque <= 0"
-              title="Adicionar ao carrinho">
-              + Carrinho
-            </button>
-
-            <!-- Botões de editar e excluir apenas para admin -->
-            <ng-container *ngIf="isAdmin">
-              <button (click)="edit(cd)" title="Editar">
+    <section class="stock-list">
+      <table class="table-estoque">
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Artista</th>
+            <th>Ano</th>
+            <th>Categoria</th>
+            <th>Quantidade</th>
+            <th>Valor de Custo</th>
+            <th>Valor de Venda</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let cd of cds">
+            <td>{{ cd.titulo }}</td>
+            <td>{{ cd.artista }}</td>
+            <td>{{ cd.ano }}</td>
+            <td>{{ cd.categoria }}</td>
+            <td>{{ cd.estoque }}</td>
+            <td>R$ {{ cd.valorCusto | number:'1.2-2' }}</td>
+            <td>R$ {{ cd.valorVenda | number:'1.2-2' }}</td>
+            <td>
+              <span class="status-badge" [class.active]="cd.ativo" [class.inactive]="!cd.ativo">
+                {{ cd.ativo ? 'Ativo' : 'Inativo' }}
+              </span>
+            </td>
+            <td class="actions-field">
+              <button class="btn primary" (click)="edit(cd)" title="Editar">
                 <fa-icon [icon]="iconEdit"></fa-icon>
               </button>
-              <button (click)="delete(cd)" class="danger" title="Excluir">
+              <button class="btn ghost" (click)="delete(cd)" title="Excluir">
                 <fa-icon [icon]="iconTrash"></fa-icon>
               </button>
-            </ng-container>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
+            </td>
+          </tr>
+          
+          <tr *ngIf="cds.length === 0">
+            <td colspan="9" class="empty-table">
+              Nenhum produto cadastrado
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
 </main>

@@ -19,16 +19,13 @@ export class LoginComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Se já está logado, redireciona
+
     if (this.auth.isLoggedIn()) {
       this.redirectByRole();
     }
   }
 
-  /**
-   * Realiza login e redireciona automaticamente conforme role
-   * O redirecionamento é feito pelo AuthService
-   */
+  
   login(event?: Event): void {
     if (event) event.preventDefault();
     
@@ -43,7 +40,7 @@ export class LoginComponent implements OnInit {
 
     this.auth.login(this.email, this.senha).subscribe({
       next: () => {
-        // Redirecionamento é automático via AuthService
+
         this.loading = false;
       },
       error: (err) => {
@@ -53,16 +50,12 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /**
-   * Redireciona para home após login
-   */
+  
   private redirectByRole(): void {
     this.router.navigate(['/app/home']);
   }
 
-  /**
-   * Redireciona para cadastro de novos clientes
-   */
+  
   primeiroAcesso(): void {
     this.router.navigate(['/register/create']);
   }

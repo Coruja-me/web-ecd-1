@@ -1,4 +1,4 @@
-// Interfaces para o sistema de vendas melhorado
+
 export interface CartItem {
   cdId: number;
   titulo: string;

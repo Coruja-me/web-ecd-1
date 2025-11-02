@@ -11,14 +11,7 @@ export class AuthGuard implements CanActivate {
     private router: Router
   ) {}
 
-  /**
-   * Protege rotas verificando autenticação e role (se necessário)
-   * 
-   * Role esperado deve ser passado no data da rota:
-   * { path: 'orders', component: XComponent, data: { role: 'ADMIN' } }
-   */
   canActivate(route: ActivatedRouteSnapshot): Observable<boolean> {
-    // Always validate session with backend to ensure user still exists
     return this.auth.validateSession().pipe(
       map(() => {
     if (!this.auth.isLoggedIn()) {
@@ -43,9 +36,7 @@ export class AuthGuard implements CanActivate {
     );
   }
 
-  /**
-   * Redireciona para página inicial baseado no role do usuário
-   */
+  
   private redirectToUserHome(): void {
     const role = this.auth.getRole();
     

@@ -1,132 +1,172 @@
-<div style="display:flex;align-items:center;gap:12px;margin:12px 0">
-  <h1 *ngIf="!orderId">Novo Pedido</h1>
-  <h1 *ngIf="orderId">Pedido #{{ orderId }}</h1>
+<div class="order-view-container">
+  <!-- Header com título e badges -->
+  <header class="order-header">
+    <div class="header-title">
+      <h1 class="order-title">
+        <span *ngIf="!orderId">Novo Pedido</span>
+        <span *ngIf="orderId">Pedido #{{ orderId }}</span>
+      </h1>
+      <div class="order-badges" *ngIf="order">
+        <span class="status-badge" [class]="getStatusClass(order.status)">
+          {{ order.status }}
+        </span>
+        <span class="payment-badge" [class]="getPaymentClass(order.paymentStatus)">
+          {{ order.paymentStatus }}
+        </span>
+      </div>
+    </div>
+  </header>
 
-  <span *ngIf="order"
-        style="padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid #ddd">
-    Status: {{ order.status }}
-  </span>
-  <span *ngIf="order"
-        style="padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid #ddd">
-    Pagamento: {{ order.paymentStatus }}
-  </span>
-</div>
+  <!-- Timeline de histórico -->
+  <section *ngIf="order?.history?.length" class="order-timeline">
+    <h3 class="timeline-title">Histórico</h3>
+    <div class="timeline">
+      <div *ngFor="let h of order!.history" class="tl-step">
+        <div class="dot"></div>
+        <div class="tl-text">
+          <div class="tl-change">
+            <strong>{{ h.from }}</strong> → <strong>{{ h.to }}</strong>
+          </div>
+          <small class="tl-date">{{ h.at | date:'dd/MM/yyyy HH:mm' }}</small>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<div *ngIf="order?.history?.length" class="timeline">
-  <div *ngFor="let h of order!.history" class="tl-step">
-    <div class="dot"></div>
-    <div class="tl-text">
-      <div><strong>{{ h.from }}</strong> → <strong>{{ h.to }}</strong></div>
-      <small>{{ h.at | date:'short' }}</small>
+  <div class="order-content">
+    <!-- Formulário Principal -->
+    <form [formGroup]="form" class="order-form">
+      <!-- Seção: Informações do Cliente -->
+      <section class="form-section">
+        <h3 class="section-title">
+          <span class="section-icon">1</span>
+          Informações do Cliente
+        </h3>
+        <div class="grid">
+          <!-- Cliente - apenas para admin -->
+          <div class="field" *ngIf="!isClient">
+            <label for="clientId">Cliente</label>
+            <select id="clientId" formControlName="clientId" [disabled]="viewMode">
+              <option [ngValue]="null">Selecione...</option>
+              <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.nome }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="clientName">Nome do Cliente</label>
+            <input *ngIf="!viewMode" id="clientName" type="text" formControlName="clientName" [readonly]="true" />
+            <div *ngIf="viewMode" class="view-value">
+              {{ form.get('clientName')?.value || 'Carregando...' }}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Itens do Pedido -->
+      <section class="form-section">
+        <div class="section-header">
+          <h3 class="section-title">
+            <span class="section-icon">2</span>
+            Itens do Pedido
+          </h3>
+          <button *ngIf="!viewMode" type="button" class="btn-add" (click)="addItem()">
+            + Adicionar Item
+          </button>
+        </div>
+        
+        <div class="items-table-wrapper">
+          <table class="items-table" formArrayName="items">
+            <thead>
+              <tr>
+                <th>CD</th>
+                <th>Título</th>
+                <th>Qtde</th>
+                <th>Valor Unit.</th>
+                <th>Subtotal</th>
+                <th *ngIf="!viewMode">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let it of items.controls; let i = index" [formGroupName]="i" class="item-row">
+                <td>
+                  <div class="item-cd" *ngIf="viewMode">
+                    {{ it.get('titulo')?.value || 'N/A' }}
+                  </div>
+                  <div class="item-cd-select" *ngIf="!viewMode">
+                    <select formControlName="cdId">
+                      <option [ngValue]="null">Selecione...</option>
+                      <option *ngFor="let cd of cds" [ngValue]="cd.id">{{ cd.titulo }}</option>
+                    </select>
+                    <small *ngIf="it.get('cdId')?.value as selId" class="stock-info">
+                      Disp: {{ stockService.getByIdSync(+selId)?.estoque ?? 0 }}
+                    </small>
+                  </div>
+                </td>
+                <td>
+                  <input *ngIf="!viewMode" type="text" formControlName="titulo" />
+                  <span *ngIf="viewMode" class="view-value">{{ it.get('titulo')?.value }}</span>
+                </td>
+                <td>
+                  <input *ngIf="!viewMode" type="number" min="1" formControlName="quantidade"/>
+                  <span *ngIf="viewMode" class="view-value">{{ it.get('quantidade')?.value }}</span>
+                  <div *ngIf="!viewMode && it.get('quantidade')?.hasError('estoqueInsuficiente')" class="error-message">
+                    Estoque insuficiente para este item.
+                  </div>
+                </td>
+                <td>
+                  <input *ngIf="!viewMode" type="number" step="0.01" formControlName="valorUnitario" />
+                  <span *ngIf="viewMode" class="view-value">R$ {{ it.get('valorUnitario')?.value | number:'1.2-2' }}</span>
+                </td>
+                <td>
+                  <input *ngIf="!viewMode" type="number" formControlName="subtotal" />
+                  <span *ngIf="viewMode" class="view-value total">R$ {{ it.get('subtotal')?.value | number:'1.2-2' }}</span>
+                </td>
+                <td *ngIf="!viewMode" class="item-actions">
+                  <button type="button" class="btn-remove" (click)="removeItem(i)">Remover</button>
+                </td>
+              </tr>
+              <tr *ngIf="!items?.length" class="empty-row">
+                <td [attr.colspan]="viewMode ? 5 : 6" class="empty-message">
+                  Nenhum item adicionado
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Ações -->
+      <div class="actions" *ngIf="!viewMode">
+        <button type="button" class="btn ghost" (click)="cancel()">Cancelar</button>
+        <button type="button" class="btn primary" (click)="save()">Salvar Pedido</button>
+      </div>
+      <div class="actions" *ngIf="viewMode">
+        <button type="button" class="btn ghost" (click)="cancel()">Voltar</button>
+      </div>
+    </form>
+
+    <!-- Resumo Financeiro -->
+    <div class="order-summary">
+      <h3 class="summary-title">Resumo Financeiro</h3>
+      <div class="summary-content">
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span class="summary-value">R$ {{ form.get('total')?.value | number:'1.2-2' }}</span>
+        </div>
+        <div *ngIf="form.get('desconto')?.value > 0" class="summary-row discount">
+          <span>Desconto</span>
+          <span class="summary-value">- R$ {{ form.get('desconto')?.value | number:'1.2-2' }}</span>
+          <small *ngIf="form.get('cupom')?.value" class="coupon-info">
+            Cupom: {{ form.get('cupom')?.value }}
+          </small>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-row total">
+          <span><strong>Total</strong></span>
+          <span class="summary-value total-value">
+            <strong>R$ {{ ((form.get('total')?.value || 0) - (form.get('desconto')?.value || 0)) | number:'1.2-2' }}</strong>
+          </span>
+        </div>
+      </div>
     </div>
   </div>
 </div>
-
-<form [formGroup]="form">
-  <!-- Cliente - apenas para admin, nunca mostrar para clientes -->
-  <div style="margin-bottom:8px" *ngIf="!isClient">
-    <label>Cliente</label><br />
-    <select formControlName="clientId" [disabled]="viewMode">
-      <option [ngValue]="null">Selecione...</option>
-      <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.nome }}</option>
-    </select>
-  </div>
-
-  <div style="margin-bottom:8px">
-    <label>Nome do cliente</label><br />
-    <input *ngIf="!viewMode" formControlName="clientName" [readonly]="true" />
-    <span *ngIf="viewMode" style="display:inline-block;padding:4px 8px;background:#f5f5f5;border-radius:4px;">
-      {{ form.get('clientName')?.value || 'Carregando...' }}
-    </span>
-  </div>
-
-  <!-- Itens -->
-  <h3>Itens</h3>
-  <table class="tabela-itens">
-    <thead>
-      <tr>
-        <th>CD</th>
-        <th>Título</th>
-        <th>Qtde</th>
-        <th>Vlr Unit.</th>
-        <th>Subtotal</th>
-        <th *ngIf="!viewMode">Ações</th>
-      </tr>
-    </thead>
-    <tbody formArrayName="items">
-      <tr *ngFor="let it of items.controls; let i = index" [formGroupName]="i">
-        <td>
-          <div style="display:flex;align-items:center;gap:8px">
-            <!-- In view mode, show as text; otherwise show as select -->
-            <span *ngIf="viewMode">
-              {{ it.get('titulo')?.value || 'N/A' }}
-            </span>
-            <select *ngIf="!viewMode" formControlName="cdId">
-              <option [ngValue]="null">Selecione...</option>
-              <option *ngFor="let cd of cds" [ngValue]="cd.id">{{ cd.titulo }}</option>
-            </select>
-            <small *ngIf="!viewMode && it.get('cdId')?.value as selId" style="opacity:.7">
-              Disp: {{ stockService.getByIdSync(+selId)?.estoque ?? 0 }}
-            </small>
-          </div>
-        </td>
-        <td>
-          <input *ngIf="!viewMode" formControlName="titulo" />
-          <span *ngIf="viewMode">{{ it.get('titulo')?.value }}</span>
-        </td>
-        <td>
-          <input *ngIf="!viewMode" type="number" min="1" formControlName="quantidade"/>
-          <span *ngIf="viewMode">{{ it.get('quantidade')?.value }}</span>
-          <div *ngIf="!viewMode && it.get('quantidade')?.hasError('estoqueInsuficiente')"
-               style="color:#b91c1c;font-size:12px;margin-top:4px">
-            Estoque insuficiente para este item.
-          </div>
-        </td>
-        <td>
-          <input *ngIf="!viewMode" type="number" step="0.01" formControlName="valorUnitario" />
-          <span *ngIf="viewMode">R$ {{ it.get('valorUnitario')?.value | number:'1.2-2' }}</span>
-        </td>
-        <td>
-          <input *ngIf="!viewMode" formControlName="subtotal" />
-          <span *ngIf="viewMode">R$ {{ it.get('subtotal')?.value | number:'1.2-2' }}</span>
-        </td>
-        <td *ngIf="!viewMode">
-          <button type="button" (click)="removeItem(i)">Remover</button>
-        </td>
-      </tr>
-      <tr *ngIf="!items?.length">
-        <td colspan="6">Nenhum item</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <hr>
-
-  <!-- Totais -->
-  <div style="margin-top:12px">
-    <p><strong>Subtotal:</strong> R$ {{ form.get('total')?.value | number:'1.2-2' }}</p>
-
-    <p *ngIf="form.get('desconto')?.value > 0">
-      <strong>Desconto:</strong> R$
-      {{ form.get('desconto')?.value | number:'1.2-2' }}
-      <span *ngIf="form.get('cupom')?.value" style="font-size:12px;opacity:0.7">
-        (Cupom: {{ form.get('cupom')?.value }})
-      </span>
-    </p>
-
-    <p>
-      <strong>Total com desconto:</strong>
-      R$ {{
-        (form.get('total')?.value || 0) - (form.get('desconto')?.value || 0)
-          | number:'1.2-2'
-      }}
-    </p>
-  </div>
-
-  <!-- Ações -->
-  <div style="margin-top:12px; display:flex; gap:8px">
-    <button type="button" (click)="cancel()">Voltar</button>
-    <button type="button" (click)="addItem()" *ngIf="!viewMode">Adicionar item</button>
-    <button type="button" (click)="save()" *ngIf="!viewMode">Salvar</button>
-  </div>
-</form>

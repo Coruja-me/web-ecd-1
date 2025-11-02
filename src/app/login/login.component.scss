@@ -211,7 +211,6 @@
   }
 }
 
-// Animações
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -233,7 +232,6 @@
   to { transform: rotate(360deg); }
 }
 
-// Responsividade
 @media (max-width: 480px) {
   .login-card {
     padding: 2rem 1.5rem;

@@ -56,7 +56,6 @@ export class SalesService {
     localStorage.setItem('orders_v2', JSON.stringify(this.ordersSubject.value));
   }
 
-  // === CARRINHO ===
   setClient(clientId: number | null): void {
     this.currentClientId = clientId;
     if (!clientId) {
@@ -73,7 +72,6 @@ export class SalesService {
       return { success: false, error: 'Cliente não selecionado' };
     }
 
-    // Verificar estoque
     const cd = this.stockService.getByIdSync(item.cdId);
     if (!cd || !cd.ativo) {
       return { success: false, error: 'Produto não disponível' };
@@ -111,7 +109,6 @@ export class SalesService {
       return this.removeFromCart(cdId);
     }
 
-    // Verificar estoque
     const cd = this.stockService.getByIdSync(cdId);
     if (!cd || !cd.ativo) {
       return { success: false, error: 'Produto não disponível' };
@@ -165,7 +162,6 @@ export class SalesService {
     return item ? item.quantidade : 0;
   }
 
-  // === CUPONS ===
   applyCoupon(code: string): { success: boolean; coupon?: Coupon; error?: string } {
     const cartItems = this.getCartItems();
     if (cartItems.length === 0) {
@@ -180,8 +176,7 @@ export class SalesService {
     }
 
     const coupon = validation.coupon!;
-    
-    // Verificar se cupom já foi aplicado
+
     if (this.appliedCoupons.find(c => c.id === coupon.id)) {
       return { success: false, error: 'Cupom já aplicado' };
     }
@@ -203,7 +198,6 @@ export class SalesService {
     return [...this.appliedCoupons];
   }
 
-  // === ENDEREÇO DE ENTREGA ===
   setDeliveryAddress(address: DeliveryAddress): void {
     this.selectedAddress = address;
     this.calculateShipping();
@@ -219,7 +213,6 @@ export class SalesService {
       return;
     }
 
-    // Simular peso total dos produtos (1kg por CD)
     const totalWeight = this.getCartItems().reduce((sum, item) => sum + item.quantidade, 0);
     
     try {
@@ -233,7 +226,6 @@ export class SalesService {
     }
   }
 
-  // === PAGAMENTO ===
   addPaymentMethod(paymentMethod: PaymentMethod): void {
     this.paymentMethods.push(paymentMethod);
   }
@@ -246,7 +238,6 @@ export class SalesService {
     return [...this.paymentMethods];
   }
 
-  // === RESUMO DO CARRINHO ===
   getCartSummary(): CartSummary {
     const cartItems = this.getCartItems();
     const subtotal = this.calculateSubtotal();
@@ -280,7 +271,6 @@ export class SalesService {
     }, 0);
   }
 
-  // === FINALIZAÇÃO DA VENDA ===
   async finalizeOrder(): Promise<{ success: boolean; order?: Order; error?: string }> {
     const summary = this.getCartSummary();
     
@@ -300,7 +290,6 @@ export class SalesService {
       return { success: false, error: 'Método de pagamento não selecionado' };
     }
 
-    // Verificar estoque novamente
     for (const item of summary.items) {
       const cd = this.stockService.getByIdSync(item.cdId);
       if (!cd || cd.estoque < item.quantidade) {
@@ -309,17 +298,15 @@ export class SalesService {
     }
 
     try {
-      // Processar pagamento
+
       const paymentResult = await this.paymentService.processPayment(summary.paymentMethods);
       
       if (!paymentResult.success) {
         return { success: false, error: paymentResult.error };
       }
 
-      // Criar pedido
       const order = this.createOrder(summary, paymentResult.transactionId!);
-      
-      // Baixar estoque
+
       this.stockService.decrease(
         summary.items.map(item => ({
           cdId: item.cdId,
@@ -327,12 +314,10 @@ export class SalesService {
         }))
       );
 
-      // Marcar cupons como usados
       this.appliedCoupons.forEach(coupon => {
         this.couponService.useCoupon(coupon.code);
       });
 
-      // Limpar carrinho
       this.clearCart();
 
       return { success: true, order };
@@ -378,7 +363,6 @@ export class SalesService {
       }]
     };
 
-    // Atualizar ID no histórico
     order.history![0].orderId = order.id;
 
     const orders = this.ordersSubject.value;
@@ -389,7 +373,6 @@ export class SalesService {
     return order;
   }
 
-  // === CONSULTA DE PEDIDOS ===
   getAllOrders(): Order[] {
     return this.ordersSubject.value;
   }
@@ -436,7 +419,6 @@ export class SalesService {
     return false;
   }
 
-  // === MÉTODOS AUXILIARES ===
   private generateOrderId(): number {
     const orders = this.ordersSubject.value;
     const maxId = orders.reduce((max, order) => Math.max(max, order.id), 0);

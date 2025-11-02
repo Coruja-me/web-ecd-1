@@ -3,37 +3,22 @@ import { RouterModule, Routes } from '@angular/router';
 import { MainComponent } from './main.component';
 import { AuthGuard } from '../core/auth.guard';
 
-/**
- * Configuração de rotas principais com proteção por role
- * 
- * Roles disponíveis:
- * - ADMIN: Acesso total ao sistema
- * - CLIENT: Acesso limitado a compras
- * 
- * Rotas protegidas por role:
- * - /app/stock -> Somente ADMIN (gerenciamento de estoque)
- * - /app/clients -> Somente ADMIN (gerenciamento de clientes)
- * - /app/orders -> Somente ADMIN (gerenciamento de pedidos)
- * - /app/cart -> ADMIN e CLIENT (carrinho de compras)
- * - /app/home -> Sem restrição (página inicial)
- */
+
 const routes: Routes = [
   {
     path: '',
     component: MainComponent,
     children: [
-      // Redireciona baseado no role do usuário
+
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      
-      // Home - acesso livre para usuários autenticados
+
       {
         path: 'home',
         loadChildren: () =>
           import('./home/home.module').then(m => m.HomeModule),
         data: { title: 'Início' }
       },
-      
-      // Clients - SOMENTE ADMIN
+
       {
         path: 'clients',
         loadChildren: () =>
@@ -41,8 +26,7 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         data: { role: 'ADMIN', title: 'Clientes' }
       },
-      
-      // Stock - SOMENTE ADMIN
+
       {
         path: 'stock',
         loadChildren: () =>
@@ -50,8 +34,7 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         data: { role: 'ADMIN', title: 'Estoque' }
       },
-      
-      // Orders - ADMIN e CLIENT podem acessar (com filtros diferentes)
+
       {
         path: 'orders',
         loadChildren: () =>
@@ -59,8 +42,7 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         data: { title: 'Pedidos' }
       },
-      
-      // Cart - ADMIN e CLIENT podem acessar
+
       {
         path: 'cart',
         loadChildren: () =>
@@ -68,7 +50,6 @@ const routes: Routes = [
         data: { title: 'Carrinho' }
       },
 
-      // Profile - CLIENT (own profile management)
       {
         path: 'profile',
         loadChildren: () =>
@@ -76,7 +57,6 @@ const routes: Routes = [
         data: { title: 'Perfil', profileMode: true }
       },
 
-      // Products - CLIENT (view products, add to cart only)
       {
         path: 'products',
         loadChildren: () =>

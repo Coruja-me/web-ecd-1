@@ -1,60 +1,109 @@
-<h1>Pedidos</h1>
+<div class="orders-container">
+  <header class="orders-header">
+    <h1>{{ isProfileMode ? 'Meus Pedidos' : 'Pedidos' }}</h1>
+    
+    <div class="header-actions">
+      <button *ngIf="!isProfileMode" class="btn primary" (click)="newOrder()">
+        + Novo Pedido
+      </button>
+      <button class="btn ghost" (click)="reload()">
+        🔄 Recarregar
+      </button>
+    </div>
+  </header>
 
-<div style="margin:12px 0;">
-  <button (click)="newOrder()">+ Novo Pedido</button>
-  <button style="margin-left:8px;" (click)="reload()">Recarregar</button>
+  <!-- Tabela de pedidos -->
+  <section class="orders-list" *ngIf="orders.length > 0; else emptyState">
+    <table class="orders-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Cliente</th>
+          <th>Data</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Pagamento</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of orders">
+          <td class="order-id">#{{ o.id }}</td>
+          <td class="order-client">{{ o.clientName || 'Cliente #' + o.clientId }}</td>
+          <td class="order-date">{{ o.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="order-total">R$ {{ o.total | number:'1.2-2' }}</td>
+          <td class="order-status">
+            <span class="status-badge" [class]="getStatusClass(o.status)">
+              {{ o.status }}
+            </span>
+          </td>
+          <td class="order-payment">
+            <span class="payment-badge" [class]="getPaymentClass(o.paymentStatus)">
+              {{ o.paymentStatus }}
+            </span>
+          </td>
+          <td class="order-actions">
+            <div class="actions-group">
+              <button class="btn primary btn-sm" (click)="view(o)" title="Visualizar pedido">
+                👁️ Visualizar
+              </button>
+
+              <!-- PROCESSANDO: pode marcar pago e cancelar -->
+              <button *ngIf="o.status === 'PROCESSANDO' && o.paymentStatus === 'PENDENTE'"
+                      class="btn primary btn-sm"
+                      (click)="markPaid(o)"
+                      title="Marcar como pago">
+                💳 Marcar pago
+              </button>
+              <button *ngIf="o.status === 'PROCESSANDO'"
+                      class="btn ghost btn-sm"
+                      (click)="cancel(o)"
+                      title="Cancelar pedido">
+                ❌ Cancelar
+              </button>
+
+              <!-- APROVADA: pode enviar e cancelar -->
+              <button *ngIf="o.status === 'APROVADA' && o.paymentStatus === 'APROVADO'"
+                      class="btn primary btn-sm"
+                      (click)="send(o)"
+                      title="Enviar pedido">
+                📦 Enviar
+              </button>
+              <button *ngIf="o.status === 'APROVADA'"
+                      class="btn ghost btn-sm"
+                      (click)="cancel(o)"
+                      title="Cancelar pedido">
+                ❌ Cancelar
+              </button>
+
+              <!-- TRANSPORTE: pode confirmar entrega -->
+              <button *ngIf="o.status === 'TRANSPORTE'"
+                      class="btn primary btn-sm"
+                      (click)="deliver(o)"
+                      title="Confirmar entrega">
+                ✅ Confirmar entrega
+              </button>
+
+              <button *ngIf="!isProfileMode"
+                      class="btn ghost btn-sm btn-danger"
+                      (click)="remove(o)"
+                      title="Excluir pedido">
+                🗑️ Excluir
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Estado vazio -->
+  <ng-template #emptyState>
+    <div class="empty-orders">
+      <div class="empty-icon">📋</div>
+      <h2>{{ isProfileMode ? 'Você ainda não possui pedidos' : 'Nenhum pedido cadastrado' }}</h2>
+      <p *ngIf="!isProfileMode">Crie um novo pedido para começar.</p>
+      <p *ngIf="isProfileMode">Seus pedidos aparecerão aqui quando você fizer uma compra.</p>
+    </div>
+  </ng-template>
 </div>
-
-<table border="1" width="100%" cellspacing="0" cellpadding="6">
-  <thead>
-    <tr>
-      <th>#</th>
-      <th>Cliente</th>
-      <th>Data</th>
-      <th>Total</th>
-      <th>Status</th>
-      <th>Pagamento</th>
-      <th>Ações</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr *ngFor="let o of orders">
-      <td>{{ o.id }}</td>
-      <td>{{ o.clientName || 'Cliente #' + o.clientId }}</td>
-      <td>{{ o.createdAt | date:'short' }}</td>
-      <td>R$ {{ o.total | number:'1.2-2' }}</td>
-      <td>{{ o.status }}</td>
-      <td>{{ o.paymentStatus }}</td>
-      <td>
-        <button (click)="view(o)">Visualizar</button>
-
-        <!-- PROCESSANDO: pode marcar pago e cancelar -->
-        <button *ngIf="o.status === 'PROCESSANDO' && o.paymentStatus === 'PENDENTE'"
-                (click)="markPaid(o)">
-          Marcar pago
-        </button>
-        <button *ngIf="o.status === 'PROCESSANDO'" (click)="cancel(o)">
-          Cancelar
-        </button>
-
-        <button *ngIf="o.status === 'APROVADA' && o.paymentStatus === 'APROVADO'"
-                (click)="send(o)">
-          Enviar
-        </button>
-        <button *ngIf="o.status === 'APROVADA'" (click)="cancel(o)">
-          Cancelar
-        </button>
-
-        <button *ngIf="o.status === 'TRANSPORTE'" (click)="deliver(o)">
-          Confirmar entrega
-        </button>
-
-        <button (click)="remove(o)">Excluir</button>
-      </td>
-    </tr>
-
-    <tr *ngIf="!orders.length">
-      <td colspan="7">Nenhum pedido cadastrado.</td>
-    </tr>
-  </tbody>
-</table>

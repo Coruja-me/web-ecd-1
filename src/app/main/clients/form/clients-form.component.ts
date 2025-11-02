@@ -11,7 +11,6 @@ import { AuthService } from '../../../core/auth.service';
 })
 export class ClientsFormComponent implements OnInit {
   clientForm!: FormGroup;
-  currentStep = 1;
   id?: number;
   isProfileMode = false;
 
@@ -24,13 +23,12 @@ export class ClientsFormComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Detect profile mode by parent route data or URL
+
     this.isProfileMode = (this.route.parent?.snapshot.data['profileMode']) || this.router.url.startsWith('/app/profile');
-    
-    // Se estiver no modo perfil e não tiver ID na rota, usar clientId do auth
+
     this.id = Number(this.route.snapshot.paramMap.get('id'));
     if (this.isProfileMode && !this.id) {
-      // Usar clientId ou userId do AuthService para modo perfil
+
       const clientId = this.auth.getClientId();
       this.id = clientId || this.auth.getUserId() || undefined;
     }
@@ -65,6 +63,11 @@ export class ClientsFormComponent implements OnInit {
     });
 
     this.id = Number(this.route.snapshot.paramMap.get('id'));
+
+    if (!this.id) {
+      this.addCartao();
+    }
+    
     if (this.id) {
       this.clientService.getById(this.id).subscribe((cliente: any) => {
         if (!cliente) return;
@@ -84,7 +87,6 @@ export class ClientsFormComponent implements OnInit {
           ativo: cliente.ativo
         });
 
-        // ✅ Telefone
         if (cliente.telefone) {
           this.clientForm.get('telefone')?.patchValue({
             tipo: cliente.telefone.tipo,
@@ -93,7 +95,6 @@ export class ClientsFormComponent implements OnInit {
           });
         }
 
-        // ✅ Endereço residencial
         if (cliente.enderecoResidencial) {
           this.clientForm.get('enderecoResidencial')?.patchValue({
             logradouro: cliente.enderecoResidencial.logradouro,
@@ -108,7 +109,6 @@ export class ClientsFormComponent implements OnInit {
           });
         }
 
-        // ✅ Endereços de entrega
         (cliente.enderecosEntrega || []).forEach((e: any) =>
           this.enderecosEntrega.push(this.fb.group({
             logradouro: [e.logradouro, Validators.required],
@@ -122,21 +122,25 @@ export class ClientsFormComponent implements OnInit {
           }))
         );
 
-        // ✅ Cartões
-        (cliente.cartoes || []).forEach((c: any) =>
-          this.cartoes.push(this.fb.group({
-            numero: [c.numero, Validators.required],
-            nomeImpresso: [c.nomeImpresso, Validators.required],
-            bandeira: [c.bandeira, Validators.required],
-            codigoSeguranca: [c.codigoSeguranca, Validators.required],
-            preferencial: [!!c.preferencial]
-          }))
-        );
+        const cartoesCliente = cliente.cartoes || [];
+        if (cartoesCliente.length > 0) {
+          cartoesCliente.forEach((c: any) =>
+            this.cartoes.push(this.fb.group({
+              numero: [c.numero, Validators.required],
+              nomeImpresso: [c.nomeImpresso, Validators.required],
+              bandeira: [c.bandeira, Validators.required],
+              codigoSeguranca: [c.codigoSeguranca, Validators.required],
+              preferencial: [!!c.preferencial]
+            }))
+          );
+        } else {
+
+          this.addCartao();
+        }
       });
     }
   }
 
-  // 🔹 Utilitário para converter JSON salvo como string no banco
   private parseJson(value: any): any {
     if (!value) return null;
     try {
@@ -146,7 +150,6 @@ export class ClientsFormComponent implements OnInit {
     }
   }
 
-  // Getters
   get enderecosEntrega(): FormArray {
     return this.clientForm.get('enderecosEntrega') as FormArray;
   }
@@ -154,9 +157,6 @@ export class ClientsFormComponent implements OnInit {
   get cartoes(): FormArray {
     return this.clientForm.get('cartoes') as FormArray;
   }
-
-  nextStep(): void { if (this.currentStep < 3) this.currentStep++; }
-  prevStep(): void { if (this.currentStep > 1) this.currentStep--; }
 
   addEnderecoEntrega(): void {
     this.enderecosEntrega.push(this.fb.group({
@@ -171,6 +171,12 @@ export class ClientsFormComponent implements OnInit {
     }));
   }
 
+  removeEnderecoEntrega(index: number): void {
+    if (this.enderecosEntrega.length > 0) {
+      this.enderecosEntrega.removeAt(index);
+    }
+  }
+
   addCartao(): void {
     this.cartoes.push(this.fb.group({
       numero: ['', Validators.required],
@@ -181,12 +187,30 @@ export class ClientsFormComponent implements OnInit {
     }));
   }
 
+  removeCartao(index: number): void {
+    if (this.cartoes.length > 0) {
+      this.cartoes.removeAt(index);
+    }
+  }
+
+  cancel(): void {
+    if (this.isProfileMode) {
+      this.router.navigate(['/app/profile']);
+    } else {
+      this.router.navigate(['/app/clients']);
+    }
+  }
+
   onSubmit(): void {
     if (this.clientForm.invalid) {
       this.clientForm.markAllAsTouched();
-      const step = this.firstInvalidStep();
-      this.currentStep = step;
-      alert(`Preencha os campos obrigatórios na etapa ${step}.`);
+      alert('Preencha todos os campos obrigatórios.');
+
+      const firstInvalid = document.querySelector('.ng-invalid');
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (firstInvalid as HTMLElement).focus();
+      }
       return;
     }
 
@@ -201,7 +225,7 @@ export class ClientsFormComponent implements OnInit {
         }
       });
     } else {
-      // Se está na rota /register (primeiro acesso), redireciona para login após criar
+
       const isRegister = this.router.url.includes('/register');
       
       this.clientService.create(payload).subscribe({
@@ -220,21 +244,4 @@ export class ClientsFormComponent implements OnInit {
     }
   }
 
-  private firstInvalidStep(): 1 | 2 | 3 {
-    const etapa1Invalida =
-      this.clientForm.get('genero')?.invalid ||
-      this.clientForm.get('nome')?.invalid ||
-      this.clientForm.get('dataNascimento')?.invalid ||
-      this.clientForm.get('cpf')?.invalid ||
-      this.clientForm.get('telefone')?.invalid ||
-      this.clientForm.get('email')?.invalid ||
-      this.clientForm.get('senha')?.invalid;
-
-    if (etapa1Invalida) return 1;
-
-    const etapa2Invalida = this.clientForm.get('enderecoResidencial')?.invalid;
-    if (etapa2Invalida) return 2;
-
-    return 3;
-  }
 }

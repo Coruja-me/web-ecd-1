@@ -12,7 +12,7 @@ export class CouponService {
   }
 
   private initializeCoupons(): void {
-    // Cupons promocionais pré-definidos
+
     const defaultCoupons: Coupon[] = [
       {
         id: 'PROMO10',
@@ -57,6 +57,28 @@ export class CouponService {
         validUntil: new Date('2024-12-31'),
         usedCount: 0,
         maxUses: 1,
+        isActive: true
+      },
+      {
+        id: 'COMPRA1',
+        code: 'COMPRA1',
+        type: 'PERCENTAGE',
+        value: 30,
+        minValue: 0,
+        validUntil: new Date('2024-12-31'),
+        usedCount: 0,
+        maxUses: 1000,
+        isActive: true
+      },
+      {
+        id: '30FF',
+        code: '30FF',
+        type: 'FIXED',
+        value: 30,
+        minValue: 0,
+        validUntil: new Date('2024-12-31'),
+        usedCount: 0,
+        maxUses: 1000,
         isActive: true
       }
     ];
@@ -157,7 +179,6 @@ export class CouponService {
     return `${timestamp}${random}`.toUpperCase();
   }
 
-  // Método para simular cupons de troca gerados pelo sistema
   generateExchangeCoupon(orderId: number, value: number): Coupon {
     const exchangeCoupon: Coupon = {
       id: `TROCA${orderId}`,

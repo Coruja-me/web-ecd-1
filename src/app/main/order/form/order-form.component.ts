@@ -36,8 +36,7 @@ export class OrderFormComponent implements OnInit {
 
   ngOnInit(): void {
     console.log('OrderFormComponent.ngOnInit iniciado');
-    
-    // Check if user is client (not admin)
+
     this.isClient = this.auth.getRole() === 'CLIENT';
     
     this.form = this.fb.group({
@@ -52,8 +51,7 @@ export class OrderFormComponent implements OnInit {
     this.viewMode = this.route.snapshot.data['viewMode'] === true;
     console.log('OrderFormComponent.viewMode:', this.viewMode);
 
-    // Load clients list for admin (for client selection)
-    // Also load for clients when viewing orders (to get client name)
+
     if (!this.isClient) {
       this.clientsService.getAll().subscribe(list => {
         this.clients = list;
@@ -62,15 +60,14 @@ export class OrderFormComponent implements OnInit {
           const c = this.clients.find(cl => cl.id === Number(id));
           this.form.get('clientName')?.setValue(c ? c.nome : '');
         });
-        
-        // Se já temos um orderId, carregar o pedido após carregar clientes
+
         this.loadOrderIfNeeded();
       });
     } else {
-      // For clients, also load the list silently to be able to resolve client names
+
       this.clientsService.getAll().subscribe(list => {
         this.clients = list;
-        // Se já temos um orderId, carregar o pedido após carregar clientes
+
         this.loadOrderIfNeeded();
       });
     }
@@ -85,8 +82,8 @@ export class OrderFormComponent implements OnInit {
     console.log('OrderFormComponent.idParam:', idParam);
     if (idParam) {
       this.orderId = Number(idParam);
-      // Se os clientes já foram carregados, carregar pedido imediatamente
-      // Caso contrário, será carregado após clientes serem carregados
+
+
       if (this.clients.length > 0) {
         this.loadOrderIfNeeded();
       }
@@ -98,8 +95,7 @@ export class OrderFormComponent implements OnInit {
 
   private loadOrderIfNeeded(): void {
     if (!this.orderId) return;
-    
-    // getById agora retorna Observable
+
     this.orderService.getById(this.orderId).subscribe({
       next: (order) => {
         if (!order) {
@@ -109,12 +105,11 @@ export class OrderFormComponent implements OnInit {
         }
         console.log('OrderFormComponent.order encontrado:', order);
         this.order = order;
-        
-        // Função auxiliar para aplicar viewMode após carregar pedido
+
         const applyViewMode = () => {
           if (this.viewMode) {
             this.form.disable();
-            // Re-enable item fields to make them visible/readable (not editable, but not disabled-looking)
+
             this.items.controls.forEach(itemGroup => {
               itemGroup.get('cdId')?.enable({ emitEvent: false });
               itemGroup.get('titulo')?.enable({ emitEvent: false });
@@ -124,17 +119,16 @@ export class OrderFormComponent implements OnInit {
             });
           }
         };
-        
-        // Buscar nome do cliente se não vier do backend
+
         if (!order.clientName && order.clientId) {
-          // Tentar buscar do array local primeiro
+
           const client = this.clients.find(c => c.id === order.clientId);
           if (client) {
             order.clientName = client.nome;
             this.loadFromOrder(order);
             applyViewMode();
           } else {
-            // Se não estiver no array ainda (timing issue), buscar do serviço
+
             this.clientsService.getById(order.clientId).subscribe({
               next: (client) => {
                 if (client) {
@@ -154,7 +148,7 @@ export class OrderFormComponent implements OnInit {
             });
           }
         } else {
-          // Se já tiver clientName ou não tiver clientId, apenas carregar
+
           this.loadFromOrder(order);
           applyViewMode();
         }
@@ -194,7 +188,7 @@ export class OrderFormComponent implements OnInit {
   }
 
   private buildItemGroup(item?: any, isReadonly: boolean = false): FormGroup {
-    // In view mode, fields should be enabled but readonly (visible, not disabled-looking)
+
     const group = this.fb.group({
       cdId: [{ value: item?.cdId ?? null, disabled: isReadonly }, isReadonly ? [] : Validators.required],
       titulo: [{ value: item?.titulo ?? '', disabled: isReadonly || true }], // Always readonly as it's auto-filled
@@ -224,7 +218,7 @@ export class OrderFormComponent implements OnInit {
 
   private loadFromOrder(order: Order): void {
     this.form.get('clientId')?.setValue(order.clientId);
-    // Garantir que o campo clientName seja habilitado temporariamente para setar o valor
+
     const clientNameControl = this.form.get('clientName');
     if (clientNameControl?.disabled) {
       clientNameControl.enable({ emitEvent: false });
@@ -293,7 +287,7 @@ export class OrderFormComponent implements OnInit {
     const cupom = this.form.get('cupom')?.value || null;
 
     if (this.orderId) {
-      // Atualizar pedido existente (usa cache local por enquanto)
+
       const existing = this.orderService.getByIdSync(this.orderId);
       if (!existing) {
         alert('Pedido não encontrado');
@@ -314,7 +308,7 @@ export class OrderFormComponent implements OnInit {
       this.orderService.update(payload);
       this.router.navigate(['/app/orders'], { replaceUrl: true });
     } else {
-      // Criar novo pedido via API
+
       const createPayload: any = {
         clientId,
         clientName: client?.nome || 'Cliente',
@@ -336,6 +330,23 @@ export class OrderFormComponent implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(['/app/order']);
+    this.router.navigate(['/app/orders']);
+  }
+
+  getStatusClass(status: string): string {
+    const statusLower = (status || '').toLowerCase().replace(/\s+/g, '-');
+    if (statusLower.includes('aberto') || statusLower.includes('pendente')) return 'em-aberto';
+    if (statusLower.includes('aprovada')) return 'aprovada';
+    if (statusLower.includes('cancelada')) return 'cancelada';
+    if (statusLower.includes('processando')) return 'processando';
+    return '';
+  }
+
+  getPaymentClass(paymentStatus: string): string {
+    const statusLower = (paymentStatus || '').toLowerCase().replace(/\s+/g, '-');
+    if (statusLower.includes('pendente')) return 'pendente';
+    if (statusLower.includes('aprovado') || statusLower.includes('pago')) return 'aprovado';
+    if (statusLower.includes('cancelado')) return 'cancelado';
+    return '';
   }
 }

@@ -9,10 +9,7 @@ export class RoleGuard implements CanActivate {
     private router: Router
   ) {}
 
-  /**
-   * DEPRECATED: Use AuthGuard com data.role
-   * Mantido para compatibilidade
-   */
+  
   canActivate(route: ActivatedRouteSnapshot): boolean {
     const requiredRole = route.data?.['role'];
     
@@ -23,7 +20,7 @@ export class RoleGuard implements CanActivate {
     const userRole = this.auth.getRole();
 
     if (userRole !== requiredRole) {
-      // Redireciona para home
+
       this.router.navigate(['/app/home']);
       return false;
     }

@@ -58,11 +58,11 @@ export class ClientService {
   }
 
   getById(id: number): Observable<Client | undefined> {
-    // Always fetch from API to ensure latest data including cartoes
+
     return this.http.get<Client>(`${this.apiUrl}/${id}`).pipe(
       map(c => {
         const client = this.ensureEnderecoObjeto(c);
-        // Ensure cartoes is parsed from JSON if it's a string
+
         if (client && typeof (client as any).cartoes === 'string') {
           try {
             (client as any).cartoes = JSON.parse((client as any).cartoes);
@@ -74,7 +74,7 @@ export class ClientService {
         return client;
       }),
       tap(client => {
-        // Update local cache
+
         const localList = this.clientsSubject.value;
         const index = localList.findIndex(c => c.id === client?.id);
         if (index !== -1 && client) {

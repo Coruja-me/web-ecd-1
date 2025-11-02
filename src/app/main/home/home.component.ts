@@ -9,8 +9,7 @@ import { AuthService, UserRole } from '../../core/auth.service';
 export class HomeComponent implements OnInit {
   userName: string | null = null;
   userRole: UserRole | null = null;
-  
-  // Estatísticas (pode ser populado via API futuramente)
+
   totalClientes = 0;
   totalProdutos = 0;
   totalPedidos = 0;
@@ -20,14 +19,13 @@ export class HomeComponent implements OnInit {
   ngOnInit(): void {
     this.userName = this.auth.getNome();
     this.userRole = this.auth.getRole();
-    
-    // TODO: Carregar estatísticas da API
-    // this.loadStats();
+
+
   }
 
   private loadStats(): void {
-    // Implementar chamadas à API para carregar estatísticas
-    // Exemplo:
-    // this.api.getTotalClientes().subscribe(count => this.totalClientes = count);
+
+
+
   }
 }

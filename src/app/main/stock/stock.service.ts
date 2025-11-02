@@ -46,7 +46,7 @@ export class StockService {
       }),
       catchError(err => {
         console.error('Erro ao buscar produtos da API:', err);
-        // Fallback para cache ou array vazio
+
         return of(this.cdsCache);
       })
     );
@@ -66,18 +66,16 @@ export class StockService {
         ativo: product.ativo
       })),
       catchError(() => {
-        // Fallback para cache
+
         return of(this.cdsCache.find(c => c.id === id));
       })
     );
   }
 
-  // Método síncrono para compatibilidade com código existente
   getByIdSync(id: number): Cd | undefined {
     return this.cdsCache.find(c => c.id === id);
   }
 
-  // Método síncrono para getAll (retorna cache)
   getAllSync(): Cd[] {
     return [...this.cdsCache];
   }
@@ -107,7 +105,7 @@ export class StockService {
         operation: 'decrease'
       })
     );
-    // Executar todas as requisições e depois recarregar
+
     return new Observable(observer => {
       Promise.all(requests.map(req => req.toPromise()))
         .then(() => {

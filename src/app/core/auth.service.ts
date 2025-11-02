@@ -32,23 +32,19 @@ export class AuthService {
     this.loadUserFromStorage();
   }
 
-  /**
-   * Realiza login e redireciona automaticamente conforme o role do usuário
-   */
   login(email: string, senha: string) {
     return this.http.post<any>(`${this.apiUrl}/login`, { email, senha }).pipe(
       tap(res => {
         console.log('Response from login:', res);
-        // Backend retorna: { token, role, nome, userId, clientId, email, message }
         const user: UserData = {
           token: res.token,
           role: res.role,
           nome: res.nome,
           userId: res.userId || null,
-          clientId: res.clientId || null, // Agora salva o clientId do backend
+          clientId: res.clientId || null,
           email: res.email
         };
-        console.log('Setting user data:', user); // DEBUG
+        console.log('Setting user data:', user);
         this.setUserData(user);
         this.redirectAfterLogin(user.role);
       }),
@@ -59,18 +55,10 @@ export class AuthService {
     );
   }
 
-
-  /**
-   * Redireciona após login baseado no role
-   */
   private redirectAfterLogin(role: UserRole): void {
-    // Todos os usuários vão para a home única após login
     this.router.navigate(['/app/home']);
   }
 
-  /**
-   * Salva dados do usuário no localStorage
-   */
   private setUserData(user: UserData): void {
     console.log('Setting user data with:', JSON.stringify(user, null, 2)); // DEBUG
     localStorage.setItem(this.tokenKey, user.token);
@@ -86,7 +74,6 @@ export class AuthService {
     } else {
       console.warn('No userId found in user data:', user);
     }
-    // IMPORTANTE: Salvar clientId quando disponível (para role CLIENT)
     if (user.clientId !== undefined && user.clientId !== null) {
       console.log('Storing clientId:', user.clientId, 'type:', typeof user.clientId); // DEBUG
       localStorage.setItem(this.clientIdKey, user.clientId.toString());
@@ -94,7 +81,7 @@ export class AuthService {
     } else {
       console.warn('No clientId found in user data (may be normal for ADMIN role)');
     }
-    // Store user email for client lookup
+
     if (user.email) {
       localStorage.setItem(this.userEmailKey, user.email);
       console.log('Email saved to localStorage:', user.email);
@@ -104,21 +91,16 @@ export class AuthService {
     this.currentUser = user;
   }
 
-  /**
-   * Carrega dados do usuário do localStorage
-   */
+  
   private loadUserFromStorage(): void {
     const token = localStorage.getItem(this.tokenKey);
     if (token) {
-      // Do not trust cached role/userId; validate with backend
+
       this.currentUser = null;
     }
   }
 
-  /**
-   * Validates current token against backend and refreshes user data.
-   * Clears local session if invalid or user no longer exists.
-   */
+  
   validateSession() {
     const token = this.getToken();
     if (!token) {
@@ -145,9 +127,7 @@ export class AuthService {
     );
   }
 
-  /**
-   * Faz logout e redireciona para login
-   */
+  
   logout(): void {
     this.clearStorage();
     this.router.navigate(['/login']);
@@ -162,53 +142,39 @@ export class AuthService {
     this.currentUser = null;
   }
 
-  /**
-   * Verifica se usuário está autenticado
-   */
+  
   isLoggedIn(): boolean {
     const token = localStorage.getItem(this.tokenKey);
     return !!token && !!this.currentUser;
   }
 
-  /**
-   * Obtém o role do usuário atual
-   */
+  
   getRole(): UserRole | null {
     if (!this.isLoggedIn()) return null;
     return this.currentUser?.role || null;
   }
 
-  /**
-   * Obtém o nome do usuário atual
-   */
+  
   getNome(): string | null {
     return localStorage.getItem(this.nomeKey);
   }
 
-  /**
-   * Verifica se usuário é ADMIN
-   */
+  
   isAdmin(): boolean {
     return this.getRole() === 'ADMIN';
   }
 
-  /**
-   * Verifica se usuário é CLIENT
-   */
+  
   isClient(): boolean {
     return this.getRole() === 'CLIENT';
   }
 
-  /**
-   * Obtém token JWT
-   */
+  
   getToken(): string | null {
     return localStorage.getItem(this.tokenKey);
   }
 
-  /**
-   * Obtém o ID do usuário atual
-   */
+  
   getUserId(): number | null {
     try {
       const userIdStr = localStorage.getItem(this.userIdKey);
@@ -228,9 +194,7 @@ export class AuthService {
     }
   }
 
-  /**
-   * Obtém o clientId do usuário atual (apenas para role CLIENT)
-   */
+  
   getClientId(): number | null {
     try {
       const clientIdStr = localStorage.getItem(this.clientIdKey);

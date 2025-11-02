@@ -30,7 +30,7 @@ export class CheckoutComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Always resolve client by email to ensure correct Client.id
+
     this.resolveClientFromEmail();
 
     this.form = this.fb.group({
@@ -43,16 +43,14 @@ export class CheckoutComponent implements OnInit {
     });
 
     this.prefillAddressFromClient();
-    
-    // Subscribe to client changes
+
     this.cart.selectedClientId$.subscribe(() => {
       this.prefillAddressFromClient();
       this.loadClientCards();
     });
 
     this.state = this.cart.get();
-    
-    // Initial load
+
     setTimeout(() => {
       this.loadClientCards();
     }, 100);
@@ -64,8 +62,7 @@ export class CheckoutComponent implements OnInit {
       console.warn('No userId found in auth service');
       return;
     }
-    
-    // Usar o ID do usuário logado diretamente
+
     this.cart.setClient(userId);
     this.state = this.cart.get();
     this.prefillAddressFromClient();
@@ -74,7 +71,6 @@ export class CheckoutComponent implements OnInit {
 
 loadClientCards(): void {
   const clientId = this.state.clientId;
-  console.log('Loading cards for client ID:', clientId);
   
   if (!clientId) {
     console.warn('No client ID found, resolving by email...');
@@ -84,11 +80,7 @@ loadClientCards(): void {
 
   this.clientsService.getById(clientId).subscribe({
     next: (client: any) => {
-      console.log('Cliente retornado do checkout:', client);
-
       let cards = client?.cartoes || client?.cartao || client?.cards || [];
-      
-      console.log('Raw cards data:', cards);
 
       if (typeof cards === 'string') {
         try {
@@ -110,8 +102,6 @@ loadClientCards(): void {
         validade: c.validade || '',
         titular: c.titular || ''
       }));
-
-      console.log('Cartões processados e carregados:', this.clientCards);
       
       if (this.clientCards.length === 0) {
         console.warn('Nenhum cartão encontrado para o cliente');
@@ -132,7 +122,6 @@ loadClientCards(): void {
     }
 
     this.state = { ...this.cart.applyCoupon(code) };
-    console.log('🟢 Cupom aplicado, novo estado:', this.state);
   }
 
   calcFrete(): void {
@@ -148,7 +137,6 @@ loadClientCards(): void {
   confirmar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      console.log('Form:', this.form.value);
       return;
     }
 
@@ -236,8 +224,6 @@ loadClientCards(): void {
       numero: e.numero ?? '',
       complemento: e.observacoes ?? ''
     }, { emitEvent: false });
-
-    console.log('Endereço preenchido automaticamente:', e);
   }, () => this.resolveClientFromEmail() );
 }
 }

@@ -25,11 +25,11 @@ export class OrderComponent implements OnInit {
   }
 
   reload(): void {
-    // getAll() agora retorna Observable
+
     this.orderService.getAll().subscribe({
       next: (allOrders) => {
         if (this.isProfileMode) {
-          // For clients, filter by current clientId (prioritize) or userId
+
           const clientId = this.auth.getClientId();
           const userId = this.auth.getUserId();
           const targetId = clientId || userId;
@@ -41,7 +41,7 @@ export class OrderComponent implements OnInit {
             this.orders = [];
           }
         } else {
-          // For admin, show all orders
+
           this.orders = allOrders;
         }
       },
@@ -118,5 +118,26 @@ export class OrderComponent implements OnInit {
     if (!confirm(`Excluir o pedido #${order.id}?`)) return;
     this.orderService.delete(order.id);
     this.reload();
+  }
+
+  getStatusClass(status: string): string {
+    const statusMap: { [key: string]: string } = {
+      'EM ABERTO': 'status-em-aberto',
+      'PROCESSANDO': 'status-processando',
+      'APROVADA': 'status-aprovada',
+      'TRANSPORTE': 'status-transporte',
+      'ENTREGUE': 'status-entregue',
+      'CANCELADO': 'status-cancelado'
+    };
+    return statusMap[status] || 'status-default';
+  }
+
+  getPaymentClass(paymentStatus: string): string {
+    const paymentMap: { [key: string]: string } = {
+      'PENDENTE': 'payment-pendente',
+      'APROVADO': 'payment-aprovado',
+      'RECUSADO': 'payment-recusado'
+    };
+    return paymentMap[paymentStatus] || 'payment-default';
   }
 }

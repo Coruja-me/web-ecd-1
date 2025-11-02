@@ -23,15 +23,15 @@ export class ClientsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Check if in profile mode (viewing own profile)
+
     this.isProfileMode = (this.route.snapshot.data['profileMode']
       || this.route.parent?.snapshot.data['profileMode']) || false;
 
     if (this.isProfileMode) {
-      // In profile mode, only show current user's data
+
       this.loadCurrentUserProfile();
     } else {
-      // Normal mode: show all clients (admin only)
+
       this.clientsService.clients$.subscribe(list => {
         this.clients = list || [];
         this.clientesFiltrados = [...this.clients];
@@ -40,10 +40,9 @@ export class ClientsComponent implements OnInit {
   }
 
   private loadCurrentUserProfile(): void {
-    // Agora Users e Clients são unificados - usar clientId diretamente
+
     let clientId = this.auth.getClientId();
-    
-    // Se não tiver clientId (role ADMIN), usar userId como fallback
+
     if (!clientId) {
       clientId = this.auth.getUserId();
     }
@@ -56,8 +55,7 @@ export class ClientsComponent implements OnInit {
     }
     
     console.log('Loading profile for client ID:', clientId);
-    
-    // Buscar diretamente pelo ID
+
     this.clientsService.getById(clientId).subscribe({
       next: (client) => {
         if (client) {

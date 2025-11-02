@@ -12,7 +12,7 @@ export class PaymentService {
   }
 
   private loadCreditCards(): void {
-    // Carregar cartões do localStorage ou API
+
     const saved = localStorage.getItem('credit_cards');
     if (saved) {
       try {
@@ -79,15 +79,13 @@ export class PaymentService {
 
   setDefaultCard(cardId: number, clientId: number): boolean {
     const cards = this.creditCardsSubject.value;
-    
-    // Remove default de todos os cartões do cliente
+
     cards.forEach(card => {
       if (card.clientId === clientId) {
         card.isDefault = false;
       }
     });
 
-    // Define o novo cartão como padrão
     const targetCard = cards.find(c => c.id === cardId && c.clientId === clientId);
     if (targetCard) {
       targetCard.isDefault = true;
@@ -120,15 +118,13 @@ export class PaymentService {
   }
 
   private validateCardNumber(cardNumber: string): boolean {
-    // Remove espaços e caracteres não numéricos
+
     const cleanNumber = cardNumber.replace(/\D/g, '');
-    
-    // Verifica se tem pelo menos 13 dígitos
+
     if (cleanNumber.length < 13 || cleanNumber.length > 19) {
       return false;
     }
 
-    // Algoritmo de Luhn para validação
     let sum = 0;
     let isEven = false;
 
@@ -173,15 +169,13 @@ export class PaymentService {
     return maxId + 1;
   }
 
-  // Simular processamento de pagamento
   processPayment(paymentMethods: PaymentMethod[]): Promise<{ success: boolean; transactionId?: string; error?: string }> {
     return new Promise((resolve) => {
-      // Simular delay de processamento
+
       setTimeout(() => {
-        // Simular aprovação/rejeição baseada em regras de negócio
+
         const totalAmount = paymentMethods.reduce((sum, method) => sum + method.totalAmount, 0);
-        
-        // Regra: valores acima de R$ 1000 têm 10% de chance de rejeição
+
         if (totalAmount > 1000 && Math.random() < 0.1) {
           resolve({
             success: false,
@@ -203,13 +197,11 @@ export class PaymentService {
     return `TXN${timestamp}${random}`.toUpperCase();
   }
 
-  // Método para formatar número do cartão para exibição
   formatCardNumber(cardNumber: string): string {
     const cleanNumber = cardNumber.replace(/\D/g, '');
     return cleanNumber.replace(/(\d{4})(?=\d)/g, '$1 ');
   }
 
-  // Método para mascarar número do cartão
   maskCardNumber(cardNumber: string): string {
     const cleanNumber = cardNumber.replace(/\D/g, '');
     if (cleanNumber.length < 8) return '****';

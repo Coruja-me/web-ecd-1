@@ -1,73 +1,122 @@
-<h1>Checkout</h1>
+<div class="checkout-container">
+  <h1 class="checkout-title">Finalizar Pedido</h1>
 
-<form [formGroup]="form">
-  <div>
-    <label>CEP</label>
-    <input formControlName="cep" (blur)="calcFrete()" placeholder="00000000" />
+  <div class="checkout-content">
+    <!-- Formulário -->
+    <form [formGroup]="form" class="checkout-form">
+      <!-- Seção: Endereço de Entrega -->
+      <section class="form-section">
+        <h3 class="section-title">
+          <span class="section-icon">1</span>
+          Endereço de Entrega
+        </h3>
+        <div class="grid">
+          <div class="field">
+            <label for="cep">CEP</label>
+            <input 
+              id="cep" 
+              type="text" 
+              formControlName="cep" 
+              (blur)="calcFrete()" 
+              placeholder="00000-000" 
+              maxlength="9" />
+          </div>
+          <div class="field col-2">
+            <label for="endereco">Endereço</label>
+            <input id="endereco" type="text" formControlName="endereco" placeholder="Rua, Avenida, etc." />
+          </div>
+          <div class="field">
+            <label for="numero">Número</label>
+            <input id="numero" type="text" formControlName="numero" placeholder="Número" />
+          </div>
+          <div class="field">
+            <label for="complemento">Complemento</label>
+            <input id="complemento" type="text" formControlName="complemento" placeholder="Apto, Bloco, etc." />
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Cupom de Desconto -->
+      <section class="form-section">
+        <h3 class="section-title">
+          <span class="section-icon">2</span>
+          Cupom de Desconto
+        </h3>
+        <div class="coupon-group">
+          <div class="field">
+            <label for="coupon">Cupom</label>
+            <div class="coupon-input-group">
+              <input
+                id="coupon"
+                type="text"
+                formControlName="cupom"
+                placeholder="Digite o código do cupom"
+              />
+              <button type="button" class="btn-coupon" (click)="applyCoupon()">Aplicar</button>
+            </div>
+          </div>
+          <div *ngIf="state.cupom" class="coupon-applied">
+            <span class="coupon-code">{{ state.cupom }}</span>
+            <span class="coupon-discount">- R$ {{ state.desconto | number: '1.2-2' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Forma de Pagamento -->
+      <section class="form-section">
+        <h3 class="section-title">
+          <span class="section-icon">3</span>
+          Forma de Pagamento
+        </h3>
+        <div *ngIf="clientCards.length > 0; else noCard" class="field">
+          <label for="cardId">Selecione um cartão</label>
+          <select id="cardId" formControlName="cardId">
+            <option [ngValue]="null">Selecione um cartão...</option>
+            <option *ngFor="let card of clientCards" [ngValue]="card.numero">
+              {{ card.bandeira }} - **** {{ (card.numero + '').slice(-4) }}
+            </option>
+          </select>
+        </div>
+        <ng-template #noCard>
+          <div class="empty-state">
+            <p>Nenhum cartão cadastrado. Cadastre um na área de clientes.</p>
+          </div>
+        </ng-template>
+      </section>
+
+      <!-- Ações -->
+      <div class="actions">
+        <button type="button" class="btn ghost" (click)="cancelar()">Cancelar</button>
+        <button type="button" class="btn primary" (click)="confirmar()" [disabled]="form.invalid">
+          Finalizar Pedido
+        </button>
+      </div>
+    </form>
+
+    <!-- Resumo do Pedido -->
+    <div class="checkout-summary">
+      <h3 class="summary-title">Resumo do Pedido</h3>
+      <div class="summary-content">
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span class="summary-value">R$ {{ state.subtotal || 0 | number: '1.2-2' }}</span>
+        </div>
+        <div *ngIf="state.desconto && state.desconto > 0" class="summary-row discount">
+          <span>Desconto</span>
+          <span class="summary-value">- R$ {{ state.desconto | number: '1.2-2' }}</span>
+        </div>
+        <div *ngIf="state.frete && state.frete > 0" class="summary-row">
+          <span>Frete</span>
+          <span class="summary-value">R$ {{ state.frete | number: '1.2-2' }}</span>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-row total">
+          <span><strong>Total</strong></span>
+          <span class="summary-value total-value">
+            <strong>R$ {{ state.totalComDesconto || state.subtotal | number: '1.2-2' }}</strong>
+          </span>
+        </div>
+      </div>
+    </div>
   </div>
-  <div>
-    <label>Endereço</label>
-    <input formControlName="endereco" />
-  </div>
-  <div>
-    <label>Número</label>
-    <input formControlName="numero" />
-  </div>
-  <div>
-    <label>Complemento</label>
-    <input formControlName="complemento" />
-  </div>
-
-  <hr />
-
-  <div>
-    <label for="coupon">Cupom:</label>
-    <input
-      id="coupon"
-      formControlName="cupom"
-      placeholder="Digite seu cupom"
-    />
-    <button type="button" (click)="applyCoupon()">Aplicar cupom</button>
-  </div>
-
-  <hr />
-
-  <div *ngIf="clientCards.length > 0; else noCard">
-    <label>Selecione um cartão:</label>
-    <select formControlName="cardId">
-      <option [ngValue]="null">Selecione...</option>
-      <option *ngFor="let card of clientCards" [ngValue]="card.numero">
-        {{ card.bandeira }} - **** {{ (card.numero + '').slice(-4) }}
-      </option>
-    </select>
-  </div>
-  <ng-template #noCard>
-    <p>Nenhum cartão cadastrado. Cadastre um na área de clientes.</p>
-  </ng-template>
-
-  <hr />
-
-  <div>
-    <p>
-      <strong>Subtotal:</strong>
-      R$ {{ state.subtotal || 0 | number: '1.2-2' }}
-    </p>
-
-    <p *ngIf="state.desconto && state.desconto > 0">
-      <strong>Desconto:</strong>
-      R$ {{ state.desconto | number: '1.2-2' }}
-    </p>
-
-    <p>
-      <strong>Total a pagar:</strong>
-      R$ {{ state.totalComDesconto || state.subtotal | number: '1.2-2' }}
-    </p>
-  </div>
-
-  <hr />
-
-  <div style="margin-top: 8px">
-<button type="button" (click)="confirmar()"  [disabled]="form.invalid"> 💳 Pagar </button>
-    <button type="button" (click)="cancelar()">Voltar</button>
-  </div>
-</form>
+</div>

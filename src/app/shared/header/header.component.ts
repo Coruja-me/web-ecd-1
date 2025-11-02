@@ -16,10 +16,9 @@ export class HeaderComponent implements OnInit {
   userRole: UserRole | null = null;
   userName: string | null = null;
 
-  // Navegação baseada no role
   get navFields() {
     if (this.userRole === 'ADMIN') {
-      // Admin: Acesso completo
+
       return [
         { label: 'Início', url: '/app/home' },
         { label: 'Clientes', url: '/app/clients' },
@@ -27,7 +26,7 @@ export class HeaderComponent implements OnInit {
         { label: 'Pedidos', url: '/app/orders' },
       ];
     } else if (this.userRole === 'CLIENT') {
-      // Cliente: Perfil, Produtos (view-only), Pedidos próprios, Carrinho
+
       return [
         { label: 'Início', url: '/app/home' },
         { label: 'Perfil', url: '/app/profile' },
@@ -36,7 +35,7 @@ export class HeaderComponent implements OnInit {
         { label: 'Carrinho', url: '/app/cart' },
       ];
     } else {
-      // Fallback
+
       return [
         { label: 'Início', url: '/app/home' },
       ];

@@ -31,16 +31,15 @@ export class StockComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Check if in readonly mode (products view for clients)
+
     this.isReadonly = this.route.snapshot.data['readonly'] || false;
-    // Check if user is admin
+
     this.isAdmin = this.auth.getRole() === 'ADMIN';
     
     this.reload();
-    
-    // Only load client selection for clients (products view), not for admin stock management
+
     if (this.isReadonly && !this.isAdmin) {
-      // For clients viewing products, resolve Client.id by email
+
       const email = localStorage.getItem('userEmail');
       if (email) {
         this.clientsService.getAll().subscribe(list => {
@@ -52,7 +51,7 @@ export class StockComponent implements OnInit {
         });
       }
     } else if (this.isAdmin) {
-      // Admin stock management: no client selection or cart functionality needed
+
       this.selectedClientId = null;
       this.clientes = [];
     }

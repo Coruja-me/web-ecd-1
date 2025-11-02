@@ -47,14 +47,12 @@ export class DeliveryService {
     };
 
     const addresses = this.addressesSubject.value;
-    
-    // Se este é o primeiro endereço do cliente, torna-o padrão
+
     const clientAddresses = addresses.filter(a => a.clientId === address.clientId);
     if (clientAddresses.length === 0) {
       newAddress.isDefault = true;
     }
 
-    // Se este endereço é marcado como padrão, remove padrão dos outros
     if (newAddress.isDefault) {
       addresses.forEach(addr => {
         if (addr.clientId === address.clientId) {
@@ -75,7 +73,7 @@ export class DeliveryService {
     const index = addresses.findIndex(a => a.id === address.id);
     
     if (index !== -1) {
-      // Se este endereço é marcado como padrão, remove padrão dos outros
+
       if (address.isDefault) {
         addresses.forEach(addr => {
           if (addr.clientId === address.clientId && addr.id !== address.id) {
@@ -109,15 +107,13 @@ export class DeliveryService {
 
   setDefaultAddress(addressId: number, clientId: number): boolean {
     const addresses = this.addressesSubject.value;
-    
-    // Remove padrão de todos os endereços do cliente
+
     addresses.forEach(address => {
       if (address.clientId === clientId) {
         address.isDefault = false;
       }
     });
 
-    // Define o novo endereço como padrão
     const targetAddress = addresses.find(a => a.id === addressId && a.clientId === clientId);
     if (targetAddress) {
       targetAddress.isDefault = true;
@@ -172,20 +168,17 @@ export class DeliveryService {
     return maxId + 1;
   }
 
-  // Calcular frete baseado no CEP e peso dos produtos
   calculateShipping(zipCode: string, totalWeight: number): Promise<{ value: number; deliveryDays: number; carrier: string }> {
     return new Promise((resolve) => {
-      // Simular cálculo de frete
+
       setTimeout(() => {
         const baseShipping = 15; // R$ 15 base
         const weightFactor = Math.ceil(totalWeight / 1000) * 5; // R$ 5 por kg
         const shipping = baseShipping + weightFactor;
 
-        // Simular diferentes transportadoras baseado no CEP
         const carriers = ['Correios', 'Transportadora ABC', 'Logística XYZ'];
         const carrier = carriers[Math.floor(Math.random() * carriers.length)];
 
-        // Simular prazo de entrega
         const deliveryDays = Math.floor(Math.random() * 5) + 3; // 3 a 7 dias
 
         resolve({
@@ -197,7 +190,6 @@ export class DeliveryService {
     });
   }
 
-  // Formatar CEP para exibição
   formatZipCode(zipCode: string): string {
     const cleanZipCode = zipCode.replace(/\D/g, '');
     if (cleanZipCode.length === 8) {
@@ -206,11 +198,10 @@ export class DeliveryService {
     return zipCode;
   }
 
-  // Buscar CEP via API (simulação)
   searchZipCode(zipCode: string): Promise<{ street?: string; neighborhood?: string; city?: string; state?: string; error?: string }> {
     return new Promise((resolve) => {
       setTimeout(() => {
-        // Simular dados de CEP
+
         const mockData = {
           '01310-100': {
             street: 'Avenida Paulista',

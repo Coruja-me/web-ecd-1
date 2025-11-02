@@ -22,13 +22,12 @@ import { faCreditCard, faMapMarkerAlt, faTicketAlt, faShoppingCart } from '@fort
   styleUrls: ['./checkout.component.scss']
 })
 export class CheckoutComponent implements OnInit {
-  // Formulários
+
   checkoutForm!: FormGroup;
   couponForm!: FormGroup;
   paymentForm!: FormGroup;
   addressForm!: FormGroup;
 
-  // Dados
   cartSummary!: CartSummary;
   clients: Client[] = [];
   availableCoupons: Coupon[] = [];
@@ -36,7 +35,6 @@ export class CheckoutComponent implements OnInit {
   clientCreditCards: CreditCard[] = [];
   selectedClient: Client | null = null;
 
-  // Estados
   currentStep = 1;
   totalSteps = 4;
   isLoading = false;
@@ -44,7 +42,6 @@ export class CheckoutComponent implements OnInit {
   paymentError = '';
   addressError = '';
 
-  // Ícones
   faCreditCard = faCreditCard;
   faMapMarkerAlt = faMapMarkerAlt;
   faTicketAlt = faTicketAlt;
@@ -103,15 +100,13 @@ export class CheckoutComponent implements OnInit {
   }
 
   private loadData(): void {
-    // Carregar clientes
+
     this.clientService.clients$.subscribe(clients => {
       this.clients = clients.filter(c => c.ativo);
     });
 
-    // Carregar cupons disponíveis
     this.availableCoupons = this.couponService.getActiveCoupons();
 
-    // Atualizar resumo do carrinho
     this.updateCartSummary();
   }
 
@@ -125,7 +120,6 @@ export class CheckoutComponent implements OnInit {
     this.cartSummary = this.salesService.getCartSummary();
   }
 
-  // === NAVEGAÇÃO ENTRE ETAPAS ===
   nextStep(): void {
     if (this.validateCurrentStep()) {
       this.currentStep++;
@@ -157,7 +151,6 @@ export class CheckoutComponent implements OnInit {
     }
   }
 
-  // === ETAPA 1: SELEÇÃO DE CLIENTE ===
   onClientChange(): void {
     const clientId = this.checkoutForm.get('clientId')?.value;
     if (clientId) {
@@ -181,7 +174,6 @@ export class CheckoutComponent implements OnInit {
     return true;
   }
 
-  // === ETAPA 2: ENDEREÇO DE ENTREGA ===
   onAddressChange(): void {
     const addressId = this.checkoutForm.get('deliveryAddressId')?.value;
     if (addressId) {
@@ -248,7 +240,6 @@ export class CheckoutComponent implements OnInit {
     return true;
   }
 
-  // === ETAPA 3: PAGAMENTO ===
   addPaymentMethod(): void {
     if (this.paymentForm.valid) {
       const formValue = this.paymentForm.value;
@@ -270,10 +261,10 @@ export class CheckoutComponent implements OnInit {
     let creditCard: CreditCard;
 
     if (formValue.creditCardId) {
-      // Usar cartão existente
+
       creditCard = this.clientCreditCards.find(c => c.id === formValue.creditCardId)!;
     } else {
-      // Cadastrar novo cartão
+
       const newCardData = formValue.newCard;
       const validation = this.paymentService.validateCreditCard({
         ...newCardData,
@@ -326,7 +317,6 @@ export class CheckoutComponent implements OnInit {
     return true;
   }
 
-  // === CUPONS ===
   applyCoupon(): void {
     const couponCode = this.couponForm.get('couponCode')?.value;
     if (couponCode) {
@@ -346,7 +336,6 @@ export class CheckoutComponent implements OnInit {
     this.updateCartSummary();
   }
 
-  // === FINALIZAÇÃO ===
   async finalizeOrder(): Promise<void> {
     this.isLoading = true;
     
@@ -366,7 +355,6 @@ export class CheckoutComponent implements OnInit {
     }
   }
 
-  // === MÉTODOS AUXILIARES ===
   formatCurrency(value: number): string {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',

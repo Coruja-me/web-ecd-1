@@ -48,7 +48,6 @@ export interface Order {
   }>;
 }
 
-// Interface para resposta do backend
 interface BackendOrder {
   id: number;
   clientId: number;
@@ -95,7 +94,6 @@ export class OrderService {
     this.loadFromAPI();
   }
 
-  // Carregar pedidos da API ao iniciar
   private loadFromAPI(): void {
     this.getAll().subscribe({
       next: (orders) => {
@@ -107,7 +105,6 @@ export class OrderService {
     });
   }
 
-  // Método privado para converter resposta do backend para Order
   private mapBackendToOrder(backend: BackendOrder): Order {
     return {
       id: backend.id,
@@ -132,7 +129,6 @@ export class OrderService {
     };
   }
 
-  // ===== MÉTODOS HTTP =====
 
   getAll(): Observable<Order[]> {
     const clientId = this.auth.getClientId();
@@ -165,7 +161,7 @@ export class OrderService {
   }
 
   create(order: Omit<Order, 'id' | 'createdAt' | 'status' | 'paymentStatus'>): Observable<Order> {
-    // Converter items para formato backend (cdId -> productId)
+
     const items = order.items.map(item => ({
       productId: item.productId || item.cdId!,
       titulo: item.titulo,
@@ -220,7 +216,6 @@ export class OrderService {
     );
   }
 
-  // ===== MÉTODOS SÍNCRONOS (para compatibilidade) =====
 
   getAllSync(): Order[] {
     return [...this.ordersCache];
@@ -230,8 +225,6 @@ export class OrderService {
     return this.ordersCache.find(o => o.id === id);
   }
 
-
-  // Método update mantido para compatibilidade (usa cache)
   update(order: Order): void {
     const idx = this.ordersCache.findIndex((o) => o.id === order.id);
     if (idx !== -1) {
@@ -244,13 +237,11 @@ export class OrderService {
     }
   }
 
-  // Método delete mantido para compatibilidade (apenas cache local)
   delete(id: number): void {
     this.ordersCache = this.ordersCache.filter((o) => o.id !== id);
     this.ordersSubject.next([...this.ordersCache]);
   }
 
-  // Transition atualizado para usar API
   transition(id: number, to: OrderStatus, by: string = 'system', reason?: string): Observable<boolean> {
     const order = this.getByIdSync(id);
     if (!order) {
@@ -269,10 +260,9 @@ export class OrderService {
       paymentStatus = 'ESTORNADO';
     }
 
-    // Atualizar status via API
     return this.updateStatus(id, to, paymentStatus).pipe(
       map(updatedOrder => {
-        // Baixar estoque se aprovado
+
         if (to === 'APROVADA') {
           this.stockService.decrease(
             updatedOrder.items.map((it) => ({
@@ -282,7 +272,6 @@ export class OrderService {
           ).subscribe();
         }
 
-        // Repor estoque se cancelado/reprovado
         if (to === 'CANCELADO' || to === 'REPROVADA') {
           if (
             order.status === 'PROCESSANDO' ||
@@ -307,7 +296,6 @@ export class OrderService {
     );
   }
 
-  // Método de compatibilidade para transition síncrono (usa versão assíncrona)
   transitionSync(id: number, to: OrderStatus, by: string = 'system', reason?: string): boolean {
     let result = false;
     this.transition(id, to, by, reason).subscribe({

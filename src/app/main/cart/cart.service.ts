@@ -31,7 +31,7 @@ export class CartService {
   setClient(id: number | null) {
     this.selectedClientIdSubject.next(id);
     if (id) {
-      // Reassign items without clientId to the selected client
+
       const updated = this.items.map(i =>
         i.clientId ? i : { ...i, clientId: id }
       );
@@ -120,10 +120,13 @@ export class CartService {
     const subtotal = state.subtotal;
 
     let desconto = 0;
+    const codeUpper = code.toUpperCase();
 
     if (code === '10') desconto = subtotal * 0.10;
     if (code === '20') desconto = subtotal * 0.20;
-    if (code.toUpperCase() === 'DESC10') desconto = 10;
+    if (codeUpper === 'DESC10') desconto = 10;
+    if (codeUpper === 'COMPRA1') desconto = subtotal * 0.30; // 30% de desconto
+    if (codeUpper === '30FF') desconto = 30; // R$ 30,00 fixo
 
     this.currentCoupon = code;
     this.currentDiscount = desconto;
