@@ -4,16 +4,11 @@
     <header class="products-header">
       <h1>Produtos Disponíveis</h1>
       
-      <!-- Seleção de cliente -->
-      <div *ngIf="!isAdmin" class="client-select-wrapper">
-        <label class="client-select-label">Cliente:</label>
-        <select 
-          class="client-select" 
-          [(ngModel)]="selectedClientId" 
-          (change)="onClientChange()">
-          <option [ngValue]="null">Selecione...</option>
-          <option *ngFor="let c of clientes" [ngValue]="c.id">{{ c.nome }}</option>
-        </select>
+      <!-- Botão de carrinho -->
+      <div *ngIf="!isAdmin" class="cart-button-wrapper">
+        <button class="btn primary cart-button" (click)="goToCart()" title="Ver carrinho">
+          🛒 Carrinho
+        </button>
       </div>
     </header>
 

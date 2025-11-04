@@ -10,7 +10,9 @@
     "test": "ng test",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
-    "test:e2e": "start-server-and-test start http://localhost:4200 'cypress open'"
+    "test:e2e": "start-server-and-test start http://localhost:4200 'cypress open'",
+    "backend:dev": "cd web-ecd-backend && npm run dev",
+    "test:e2e:full": "start-server-and-test backend:dev http://localhost:3000 start http://localhost:4200 'cypress open'"
   },
   "dependencies": {
     "@angular/animations": "^16.2.0",

@@ -33,6 +33,203 @@
     </div>
   </section>
 
+  <!-- Seção de Trocas e Devoluções do Cliente (apenas para cliente) -->
+  <section *ngIf="viewMode && isClient && (clientExchanges.length > 0 || clientReturns.length > 0)" class="exchange-return-section client-section">
+    <h3 class="section-title">Minhas Solicitações</h3>
+    
+    <!-- Trocas do Cliente -->
+    <div *ngIf="clientExchanges.length > 0" class="pending-requests">
+      <h4 class="subsection-title">🔄 Minhas Trocas</h4>
+      <div *ngFor="let exchange of clientExchanges" class="request-card client-request-card">
+        <div class="request-info">
+          <div class="request-header">
+            <strong>Troca #{{ exchange.id }}</strong>
+            <span class="status-badge" [class]="getStatusClassForClient(exchange.status)">
+              {{ exchange.status }}
+            </span>
+          </div>
+          <p class="request-motivo"><strong>Motivo:</strong> {{ exchange.motivo }}</p>
+          <p *ngIf="exchange.observacoes" class="request-observacoes"><strong>Observações:</strong> {{ exchange.observacoes }}</p>
+          <small class="request-date">{{ exchange.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          <div *ngIf="exchange.status === 'NEGADA'" class="status-message rejected">
+            ⚠️ Sua solicitação de troca foi negada.
+          </div>
+          <div *ngIf="exchange.status === 'APROVADA'" class="status-message approved">
+            ✅ Sua solicitação de troca foi aprovada!
+            <span *ngIf="exchange.couponGenerated" class="coupon-info">
+              Cupom gerado: <strong>{{ exchange.couponGenerated }}</strong>
+            </span>
+          </div>
+          <div *ngIf="exchange.status === 'PENDENTE'" class="status-message pending">
+            ⏳ Aguardando análise da administração.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Devoluções do Cliente -->
+    <div *ngIf="clientReturns.length > 0" class="pending-requests">
+      <h4 class="subsection-title">↩️ Minhas Devoluções</h4>
+      <div *ngFor="let returnRequest of clientReturns" class="request-card client-request-card">
+        <div class="request-info">
+          <div class="request-header">
+            <strong>Devolução #{{ returnRequest.id }}</strong>
+            <span class="status-badge" [class]="getStatusClassForClient(returnRequest.status)">
+              {{ returnRequest.status }}
+            </span>
+          </div>
+          <p class="request-motivo"><strong>Motivo:</strong> {{ returnRequest.motivo }}</p>
+          <p *ngIf="returnRequest.observacoes" class="request-observacoes"><strong>Observações:</strong> {{ returnRequest.observacoes }}</p>
+          <small class="request-date">{{ returnRequest.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          <div *ngIf="returnRequest.status === 'NEGADA'" class="status-message rejected">
+            ⚠️ Sua solicitação de devolução foi negada.
+          </div>
+          <div *ngIf="returnRequest.status === 'APROVADA'" class="status-message approved">
+            ✅ Sua solicitação de devolução foi aprovada!
+          </div>
+          <div *ngIf="returnRequest.status === 'RECEBIDA'" class="status-message received">
+            📦 Produto recebido. Processando devolução...
+          </div>
+          <div *ngIf="returnRequest.status === 'PENDENTE'" class="status-message pending">
+            ⏳ Aguardando análise da administração.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Seção de Trocas e Devoluções do Cliente (apenas para admin - histórico completo) -->
+  <section *ngIf="viewMode && !isClient && (allExchanges.length > 0 || allReturns.length > 0)" class="exchange-return-section admin-section">
+    <h3 class="section-title">Solicitações de Trocas e Devoluções</h3>
+    
+    <!-- Trocas do Cliente (para admin ver) -->
+    <div *ngIf="allExchanges.length > 0" class="pending-requests">
+      <h4 class="subsection-title">🔄 Trocas</h4>
+      <div *ngFor="let exchange of allExchanges" class="request-card admin-request-card">
+        <div class="request-info">
+          <div class="request-header">
+            <strong>Troca #{{ exchange.id }}</strong>
+            <span class="status-badge" [class]="getStatusClassForClient(exchange.status)">
+              {{ exchange.status }}
+            </span>
+          </div>
+          <p class="request-motivo"><strong>Motivo:</strong> {{ exchange.motivo }}</p>
+          <p *ngIf="exchange.observacoes" class="request-observacoes"><strong>Observações:</strong> {{ exchange.observacoes }}</p>
+          <small class="request-date">{{ exchange.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          <div *ngIf="exchange.status === 'NEGADA'" class="status-message rejected">
+            ⚠️ Solicitação de troca foi negada.
+          </div>
+          <div *ngIf="exchange.status === 'APROVADA'" class="status-message approved">
+            ✅ Solicitação de troca foi aprovada!
+            <span *ngIf="exchange.couponGenerated" class="coupon-info">
+              Cupom gerado: <strong>{{ exchange.couponGenerated }}</strong>
+            </span>
+          </div>
+          <div *ngIf="exchange.status === 'PENDENTE'" class="status-message pending">
+            ⏳ Aguardando análise.
+          </div>
+        </div>
+        <div class="request-actions" *ngIf="exchange.status === 'PENDENTE'">
+          <button type="button" class="btn primary btn-sm" (click)="approveExchange(exchange)">
+            ✅ Aprovar
+          </button>
+          <button type="button" class="btn danger btn-sm" (click)="rejectExchange(exchange)">
+            ❌ Declinar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Devoluções do Cliente (para admin ver) -->
+    <div *ngIf="allReturns.length > 0" class="pending-requests">
+      <h4 class="subsection-title">↩️ Devoluções</h4>
+      <div *ngFor="let returnRequest of allReturns" class="request-card admin-request-card">
+        <div class="request-info">
+          <div class="request-header">
+            <strong>Devolução #{{ returnRequest.id }}</strong>
+            <span class="status-badge" [class]="getStatusClassForClient(returnRequest.status)">
+              {{ returnRequest.status }}
+            </span>
+          </div>
+          <p class="request-motivo"><strong>Motivo:</strong> {{ returnRequest.motivo }}</p>
+          <p *ngIf="returnRequest.observacoes" class="request-observacoes"><strong>Observações:</strong> {{ returnRequest.observacoes }}</p>
+          <small class="request-date">{{ returnRequest.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          <div *ngIf="returnRequest.status === 'NEGADA'" class="status-message rejected">
+            ⚠️ Solicitação de devolução foi negada.
+          </div>
+          <div *ngIf="returnRequest.status === 'APROVADA'" class="status-message approved">
+            ✅ Solicitação de devolução foi aprovada!
+          </div>
+          <div *ngIf="returnRequest.status === 'RECEBIDA'" class="status-message received">
+            📦 Produto recebido. Processando devolução...
+          </div>
+          <div *ngIf="returnRequest.status === 'PENDENTE'" class="status-message pending">
+            ⏳ Aguardando análise.
+          </div>
+        </div>
+        <div class="request-actions" *ngIf="returnRequest.status === 'PENDENTE'">
+          <button type="button" class="btn primary btn-sm" (click)="approveReturn(returnRequest)">
+            ✅ Aprovar
+          </button>
+          <button type="button" class="btn danger btn-sm" (click)="rejectReturn(returnRequest)">
+            ❌ Declinar
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Seção de Trocas e Devoluções Pendentes (apenas para admin - apenas para ações rápidas) -->
+  <section *ngIf="viewMode && !isClient && (pendingExchanges.length > 0 || pendingReturns.length > 0) && (allExchanges.length === 0 && allReturns.length === 0)" class="exchange-return-section">
+    <h3 class="section-title">Solicitações Pendentes</h3>
+    
+    <!-- Trocas Pendentes -->
+    <div *ngIf="pendingExchanges.length > 0" class="pending-requests">
+      <h4 class="subsection-title">🔄 Trocas Pendentes</h4>
+      <div *ngFor="let exchange of pendingExchanges" class="request-card">
+        <div class="request-info">
+          <div class="request-header">
+            <strong>Troca #{{ exchange.id }}</strong>
+            <span class="request-date">{{ exchange.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+          <p class="request-motivo"><strong>Motivo:</strong> {{ exchange.motivo }}</p>
+          <p *ngIf="exchange.observacoes" class="request-observacoes"><strong>Observações:</strong> {{ exchange.observacoes }}</p>
+        </div>
+        <div class="request-actions">
+          <button type="button" class="btn primary btn-sm" (click)="approveExchange(exchange)">
+            ✅ Aprovar
+          </button>
+          <button type="button" class="btn danger btn-sm" (click)="rejectExchange(exchange)">
+            ❌ Declinar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Devoluções Pendentes -->
+    <div *ngIf="pendingReturns.length > 0" class="pending-requests">
+      <h4 class="subsection-title">↩️ Devoluções Pendentes</h4>
+      <div *ngFor="let returnRequest of pendingReturns" class="request-card">
+        <div class="request-info">
+          <div class="request-header">
+            <strong>Devolução #{{ returnRequest.id }}</strong>
+            <span class="request-date">{{ returnRequest.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+          </div>
+          <p class="request-motivo"><strong>Motivo:</strong> {{ returnRequest.motivo }}</p>
+          <p *ngIf="returnRequest.observacoes" class="request-observacoes"><strong>Observações:</strong> {{ returnRequest.observacoes }}</p>
+        </div>
+        <div class="request-actions">
+          <button type="button" class="btn primary btn-sm" (click)="approveReturn(returnRequest)">
+            ✅ Aprovar
+          </button>
+          <button type="button" class="btn danger btn-sm" (click)="rejectReturn(returnRequest)">
+            ❌ Declinar
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="order-content">
     <!-- Formulário Principal -->
     <form [formGroup]="form" class="order-form">
@@ -141,6 +338,24 @@
       </div>
       <div class="actions" *ngIf="viewMode">
         <button type="button" class="btn ghost" (click)="cancel()">Voltar</button>
+        
+        <!-- Botões de solicitação de troca/devolução (apenas para clientes) -->
+        <div class="request-actions" *ngIf="isClient && order && (order.status === 'ENTREGUE' || order.status === 'TRANSPORTE' || order.status === 'APROVADA')">
+          <button 
+            type="button" 
+            class="btn warning" 
+            [routerLink]="['/app/orders/exchange', order.id]"
+            title="Solicitar troca">
+            🔄 Solicitar Troca
+          </button>
+          <button 
+            type="button" 
+            class="btn danger" 
+            [routerLink]="['/app/orders/return', order.id]"
+            title="Solicitar devolução">
+            ↩️ Solicitar Devolução
+          </button>
+        </div>
       </div>
     </form>
 

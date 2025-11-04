@@ -23,7 +23,6 @@ export class ClientsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-
     this.isProfileMode = (this.route.snapshot.data['profileMode']
       || this.route.parent?.snapshot.data['profileMode']) || false;
 
@@ -35,6 +34,10 @@ export class ClientsComponent implements OnInit {
       this.clientsService.clients$.subscribe(list => {
         this.clients = list || [];
         this.clientesFiltrados = [...this.clients];
+        // Se houver filtro ativo, reaplicar
+        if (this.filtro) {
+          this.pesquisar();
+        }
       });
     }
   }
@@ -97,8 +100,14 @@ export class ClientsComponent implements OnInit {
     if (!id) return;
     if (confirm('Excluir este cliente?')) {
       this.clientsService.delete(id).subscribe({
-        next: () => console.log('Cliente excluído'),
-        error: (err) => console.error('Erro ao excluir:', err)
+        next: () => {
+          // Recarregar a lista para atualizar a tela
+          this.clientsService.refresh();
+        },
+        error: (err) => {
+          console.error('Erro ao excluir:', err);
+          alert('Erro ao excluir cliente. Tente novamente.');
+        }
       });
     }
   }

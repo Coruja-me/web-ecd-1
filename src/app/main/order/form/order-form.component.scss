@@ -1,5 +1,194 @@
 @import 'forms';
 
+.exchange-return-section {
+  margin: 24px 0;
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+
+  &.client-section {
+    background: #f0f4ff;
+    border-color: #c7d2fe;
+  }
+
+  &.admin-section {
+    background: #fff8e1;
+    border-color: #ffcc80;
+    
+    .section-title {
+      color: #e65100;
+    }
+  }
+
+  .section-title {
+    margin-bottom: 16px;
+    color: #495057;
+    font-size: 1.2em;
+  }
+
+  .subsection-title {
+    margin: 16px 0 12px 0;
+    color: #6c757d;
+    font-size: 1em;
+    font-weight: 600;
+  }
+
+  .pending-requests {
+    margin-bottom: 24px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .request-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: white;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+    .request-info {
+      flex: 1;
+
+      .request-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+
+        strong {
+          color: #212529;
+          font-size: 1em;
+        }
+
+        .request-date {
+          color: #6c757d;
+          font-size: 0.85em;
+        }
+      }
+
+      .request-motivo {
+        margin: 8px 0;
+        color: #495057;
+        line-height: 1.5;
+      }
+
+      .request-observacoes {
+        margin: 8px 0 0 0;
+        color: #6c757d;
+        font-size: 0.9em;
+        font-style: italic;
+      }
+    }
+
+    .request-actions {
+      display: flex;
+      gap: 8px;
+      margin-left: 16px;
+
+      .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.875em;
+      }
+    }
+
+    &.client-request-card {
+      .request-info {
+        width: 100%;
+      }
+    }
+
+    &.admin-request-card {
+      border-left: 4px solid #ff9800;
+    }
+  }
+
+  .status-message {
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 0.9em;
+    font-weight: 500;
+
+    &.pending {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffc107;
+    }
+
+    &.approved {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #28a745;
+    }
+
+    &.rejected {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #dc3545;
+    }
+
+    &.received {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #17a2b8;
+    }
+
+    .coupon-info {
+      display: block;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(21, 87, 36, 0.2);
+      font-size: 0.95em;
+    }
+  }
+
+  .status-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    &.status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    &.status-approved {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    &.status-rejected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    &.status-completed {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+
+    &.status-cancelled {
+      background: #f5c6cb;
+      color: #721c24;
+    }
+
+    &.status-default {
+      background: #e2e3e5;
+      color: #383d41;
+    }
+  }
+}
+
 .order-view-container {
   max-width: 1200px;
   margin: 0 auto;

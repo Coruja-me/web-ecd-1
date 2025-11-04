@@ -39,7 +39,7 @@ export class StockComponent implements OnInit {
     this.reload();
 
     if (this.isReadonly && !this.isAdmin) {
-
+      // Carregar cliente automaticamente do usuário logado
       const email = localStorage.getItem('userEmail');
       if (email) {
         this.clientsService.getAll().subscribe(list => {
@@ -51,7 +51,6 @@ export class StockComponent implements OnInit {
         });
       }
     } else if (this.isAdmin) {
-
       this.selectedClientId = null;
       this.clientes = [];
     }
@@ -79,12 +78,39 @@ export class StockComponent implements OnInit {
     }
   }
 
+  goToCart(): void {
+    this.router.navigate(['/app/cart']);
+  }
+
   onClientChange(): void {
-  this.cart.setClient(this.selectedClientId);
+    this.cart.setClient(this.selectedClientId);
   }
 
   addToCart(cd: Cd): void {
-    if (!this.selectedClientId) return;
+    if (!this.selectedClientId) {
+      // Se não há cliente selecionado, tentar obter do usuário logado
+      const email = localStorage.getItem('userEmail');
+      if (email) {
+        this.clientsService.getAll().subscribe(list => {
+          const client = (list || []).find(c => c.email === email);
+          if (client?.id) {
+            this.selectedClientId = client.id;
+            this.cart.setClient(client.id);
+            this.addToCartWithClient(cd, client.id);
+          } else {
+            alert('Cliente não encontrado. Faça login novamente.');
+          }
+        });
+      } else {
+        alert('Faça login para adicionar produtos ao carrinho.');
+      }
+      return;
+    }
+    
+    this.addToCartWithClient(cd, this.selectedClientId);
+  }
+
+  private addToCartWithClient(cd: Cd, clientId: number): void {
     if (!cd?.ativo || (cd.estoque ?? 0) <= 0) return;
 
     this.cart.addItem({
@@ -92,7 +118,7 @@ export class StockComponent implements OnInit {
       titulo: cd.titulo,
       valorUnitario: cd.valorVenda,
       quantidade: 1,
-      clientId: this.selectedClientId!
+      clientId: clientId
     });
   }
 }

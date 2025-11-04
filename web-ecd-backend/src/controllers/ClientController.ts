@@ -5,7 +5,12 @@ import { User } from '../models/User';
 export const ClientController = {
   async getAll(req: Request, res: Response) {
     try {
-      const clients = await User.findAll({ where: { role: 'CLIENT' } });
+      const clients = await User.findAll({ 
+        where: { 
+          role: 'CLIENT',
+          ativo: true // Apenas clientes ativos (soft delete)
+        } 
+      });
       res.json(clients);
     } catch (error) {
       res.status(500).json({ message: 'Erro ao buscar clientes', error });
@@ -58,7 +63,8 @@ export const ClientController = {
       if (!client) {
         return res.status(404).json({ message: 'Cliente não encontrado' });
       }
-      await client.destroy();
+      // Soft delete - apenas marca como inativo
+      await client.update({ ativo: false });
       res.json({ message: 'Cliente excluído com sucesso' });
     } catch (error) {
       res.status(500).json({ message: 'Erro ao excluir cliente', error });

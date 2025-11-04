@@ -36,6 +36,32 @@
             <span class="status-badge" [class]="getStatusClass(o.status)">
               {{ o.status }}
             </span>
+            <!-- Status para admin: apenas pendentes -->
+            <span *ngIf="!isProfileMode && getPendingExchangeStatus(o.id)" 
+                  class="status-badge status-pending-exchange">
+              ⏳ {{ getPendingExchangeStatus(o.id) }}
+            </span>
+            <span *ngIf="!isProfileMode && getPendingReturnStatus(o.id)" 
+                  class="status-badge status-pending-return">
+              ⏳ {{ getPendingReturnStatus(o.id) }}
+            </span>
+            <!-- Status para cliente: todas as trocas/devoluções -->
+            <span *ngIf="isProfileMode && getClientExchangeStatus(o.id)" 
+                  class="status-badge" 
+                  [class]="getClientStatusClass(getClientExchangeStatus(o.id)!)">
+              {{ getClientExchangeStatus(o.id) === 'Troca Negada' ? '❌' : '' }}
+              {{ getClientExchangeStatus(o.id) === 'Troca Aprovada' ? '✅' : '' }}
+              {{ getClientExchangeStatus(o.id) === 'Aguardando Troca' ? '⏳' : '' }}
+              {{ getClientExchangeStatus(o.id) }}
+            </span>
+            <span *ngIf="isProfileMode && getClientReturnStatus(o.id)" 
+                  class="status-badge" 
+                  [class]="getClientStatusClass(getClientReturnStatus(o.id)!)">
+              {{ getClientReturnStatus(o.id) === 'Devolução Negada' ? '❌' : '' }}
+              {{ getClientReturnStatus(o.id) === 'Devolução Aprovada' ? '✅' : '' }}
+              {{ getClientReturnStatus(o.id) === 'Aguardando Devolução' ? '⏳' : '' }}
+              {{ getClientReturnStatus(o.id) }}
+            </span>
           </td>
           <td class="order-payment">
             <span class="payment-badge" [class]="getPaymentClass(o.paymentStatus)">
@@ -62,8 +88,8 @@
                 ❌ Cancelar
               </button>
 
-              <!-- APROVADA: pode enviar e cancelar -->
-              <button *ngIf="o.status === 'APROVADA' && o.paymentStatus === 'APROVADO'"
+              <!-- APROVADA: pode enviar e cancelar (apenas admin) -->
+              <button *ngIf="o.status === 'APROVADA' && o.paymentStatus === 'APROVADO' && !isProfileMode"
                       class="btn primary btn-sm"
                       (click)="send(o)"
                       title="Enviar pedido">

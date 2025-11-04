@@ -3,6 +3,8 @@ import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ClientService, Client } from '../clients.service';
 import { AuthService } from '../../../core/auth.service';
+import { PaymentService } from '../../sales/payment.service';
+import { DeliveryService } from '../../sales/delivery.service';
 
 @Component({
   selector: 'app-clients-form',
@@ -19,7 +21,9 @@ export class ClientsFormComponent implements OnInit {
     private clientService: ClientService,
     private router: Router,
     private route: ActivatedRoute,
-    private auth: AuthService
+    private auth: AuthService,
+    private paymentService: PaymentService,
+    private deliveryService: DeliveryService
   ) {}
 
   ngOnInit(): void {
@@ -216,9 +220,73 @@ export class ClientsFormComponent implements OnInit {
 
     const payload: Client = this.clientForm.value;
 
+    // Verificar se deve voltar ao checkout
+    const returnToCheckout = this.route.snapshot.queryParams['returnToCheckout'] === 'true';
+    
     if (this.id) {
       this.clientService.update(this.id, payload).subscribe(() => {
-        if (this.isProfileMode) {
+        // Sincronizar cartões e endereços com os serviços
+        const clientId = this.id!;
+        
+        // Sincronizar cartões do formulário para PaymentService
+        const cartoesForm = this.cartoes.value || [];
+        cartoesForm.forEach((cartao: any) => {
+          if (cartao.numero && cartao.nomeImpresso && cartao.bandeira) {
+            // Verificar se já existe
+            const existingCards = this.paymentService.getCreditCardsByClient(clientId);
+            const exists = existingCards.some(c => 
+              c.cardNumber.replace(/\s/g, '') === cartao.numero.replace(/\s/g, '')
+            );
+            
+            if (!exists) {
+              this.paymentService.addCreditCard({
+                clientId: clientId,
+                cardNumber: String(cartao.numero).replace(/\s/g, ''),
+                cardHolder: String(cartao.nomeImpresso),
+                expiryDate: '12/30', // Default se não tiver
+                cvv: String(cartao.codigoSeguranca || ''),
+                isDefault: !!cartao.preferencial,
+                isActive: true
+              });
+            }
+          }
+        });
+        
+        // Sincronizar endereços do formulário para DeliveryService
+        const enderecosForm = this.enderecosEntrega.value || [];
+        enderecosForm.forEach((endereco: any) => {
+          if (endereco.logradouro && endereco.numero && endereco.bairro) {
+            // Verificar se já existe
+            const existingAddresses = this.deliveryService.getAddressesByClient(clientId);
+            const exists = existingAddresses.some(a => 
+              a.street === endereco.logradouro && 
+              a.number === endereco.numero
+            );
+            
+            if (!exists) {
+              this.deliveryService.addAddress({
+                clientId: clientId,
+                name: `Endereço ${existingAddresses.length + 1}`,
+                street: String(endereco.logradouro),
+                number: String(endereco.numero),
+                complement: '',
+                neighborhood: String(endereco.bairro),
+                city: String(endereco.cidade),
+                state: String(endereco.estado),
+                zipCode: String(endereco.cep || '').replace(/\D/g, '') || '',
+                isDefault: existingAddresses.length === 0,
+                isActive: true
+              });
+            }
+          }
+        });
+        
+        if (returnToCheckout) {
+          // Aguardar sincronização e voltar ao checkout
+          setTimeout(() => {
+            this.router.navigate(['/app/cart/checkout']);
+          }, 500);
+        } else if (this.isProfileMode) {
           this.router.navigate(['/app/profile']);
         } else {
         this.router.navigate(['/app/clients']);

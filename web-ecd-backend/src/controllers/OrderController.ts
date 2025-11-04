@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { Op } from 'sequelize';
 import { sequelize } from '../config/database';
 import { Order } from '../models/Order';
 import { OrderItem } from '../models/OrderItem';
@@ -8,7 +9,10 @@ export const OrderController = {
   async getAll(req: Request, res: Response) {
     try {
       const { clientId } = req.query;
-      const where: any = {};
+      const where: any = {
+        // Excluir pedidos cancelados (que foram "excluídos" pelo admin)
+        status: { [Op.ne]: 'CANCELADO' }
+      };
       
       // Se for cliente, filtrar apenas seus pedidos
       if (clientId) {
@@ -150,6 +154,27 @@ export const OrderController = {
     } catch (error) {
       console.error('Erro ao atualizar status do pedido:', error);
       res.status(500).json({ message: 'Erro ao atualizar status do pedido', error });
+    }
+  },
+
+  async delete(req: Request, res: Response) {
+    try {
+      const order = await Order.findByPk(req.params.id);
+      
+      if (!order) {
+        return res.status(404).json({ message: 'Pedido não encontrado' });
+      }
+
+      // Soft delete - marca como cancelado para que não apareça na lista
+      await order.update({ 
+        status: 'CANCELADO',
+        paymentStatus: order.paymentStatus === 'APROVADO' ? 'ESTORNADO' : order.paymentStatus
+      });
+      
+      res.json({ message: 'Pedido excluído com sucesso' });
+    } catch (error) {
+      console.error('Erro ao excluir pedido:', error);
+      res.status(500).json({ message: 'Erro ao excluir pedido', error });
     }
   },
 };

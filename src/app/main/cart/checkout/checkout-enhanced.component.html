@@ -87,7 +87,7 @@
       <h2>Endereço de Entrega</h2>
       
       <!-- Endereços existentes -->
-      <div *ngIf="clientAddresses.length > 0" class="existing-addresses">
+      <div class="existing-addresses">
         <h3>Endereços Cadastrados</h3>
         <div class="address-list">
           <div *ngFor="let address of clientAddresses" class="address-card">
@@ -105,11 +105,27 @@
               CEP: {{ formatZipCode(address.zipCode) }}
             </label>
           </div>
+          
+          <!-- Opção para adicionar novo endereço -->
+          <div class="address-card add-new-address-card" *ngIf="clientAddresses.length === 0 || checkoutForm.get('deliveryAddressId')?.value === 'NEW_ADDRESS'">
+            <input 
+              type="radio" 
+              id="address-new"
+              value="NEW_ADDRESS"
+              formControlName="deliveryAddressId"
+              (change)="onAddressChange()">
+            <label for="address-new">
+              <strong>➕ Adicionar novo endereço</strong>
+            </label>
+            <small class="help-text" *ngIf="checkoutForm.get('deliveryAddressId')?.value === 'NEW_ADDRESS'">
+              Você será redirecionado para adicionar um novo endereço no seu perfil. Após adicionar, volte ao checkout.
+            </small>
+          </div>
         </div>
       </div>
 
-      <!-- Adicionar novo endereço -->
-      <div class="new-address">
+      <!-- Formulário de novo endereço (removido - redireciona para perfil) -->
+      <!-- <div class="new-address">
         <h3>Adicionar Novo Endereço</h3>
         <form [formGroup]="addressForm">
           <div class="form-row">
@@ -166,7 +182,7 @@
             {{ addressError }}
           </div>
         </form>
-      </div>
+      </div> -->
     </div>
 
     <!-- Etapa 3: Forma de Pagamento -->
@@ -202,44 +218,23 @@
           </div>
 
           <!-- Cartões existentes -->
-          <div *ngIf="clientCreditCards.length > 0" class="existing-cards">
+          <div class="existing-cards">
             <div class="form-group">
               <label>Usar Cartão Cadastrado:</label>
-              <select formControlName="creditCardId">
+              <select formControlName="creditCardId" (change)="onCreditCardChange()">
                 <option value="">Selecione um cartão...</option>
                 <option *ngFor="let card of clientCreditCards" [value]="card.id">
                   {{ formatCardNumber(card.cardNumber) }} - {{ card.cardHolder }}
                 </option>
+                <option value="NEW_CARD">➕ Adicionar novo cartão</option>
               </select>
+              <small class="help-text" style="display: block; margin-top: 5px; color: #666;">
+                Não tem cartão cadastrado? Selecione "➕ Adicionar novo cartão" para adicionar um novo.
+              </small>
             </div>
-          </div>
-
-          <!-- Novo cartão -->
-          <div class="new-card">
-            <h4>Cadastrar Novo Cartão</h4>
-            <div formGroupName="newCard">
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="cardNumber">Número do Cartão:</label>
-                  <input id="cardNumber" type="text" formControlName="cardNumber" placeholder="0000 0000 0000 0000">
-                </div>
-                <div class="form-group">
-                  <label for="cardHolder">Nome no Cartão:</label>
-                  <input id="cardHolder" type="text" formControlName="cardHolder" placeholder="Nome como no cartão">
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="expiryDate">Validade:</label>
-                  <input id="expiryDate" type="text" formControlName="expiryDate" placeholder="MM/AA">
-                </div>
-                <div class="form-group">
-                  <label for="cvv">CVV:</label>
-                  <input id="cvv" type="text" formControlName="cvv" placeholder="000" maxlength="4">
-                </div>
-              </div>
-            </div>
+            <small class="help-text" *ngIf="paymentForm.get('creditCardId')?.value === 'NEW_CARD'" style="color: #2196F3; font-weight: bold;">
+              Você será redirecionado para adicionar um novo cartão no seu perfil. Após adicionar, volte ao checkout.
+            </small>
           </div>
 
           <div class="form-group">

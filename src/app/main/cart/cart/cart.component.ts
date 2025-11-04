@@ -22,9 +22,26 @@ export class CartComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-
     this.resolveClientFromEmail();
     this.refresh();
+    
+    // Carregar itens do banco quando o componente inicializa
+    const clientId = this.cart.selectedClientId;
+    if (clientId) {
+      this.loadCartFromDatabase(clientId);
+    }
+  }
+
+  private loadCartFromDatabase(clientId: number): void {
+    this.cart.loadFromDatabase(clientId).subscribe({
+      next: () => {
+        this.refresh();
+      },
+      error: (err) => {
+        console.error('Erro ao carregar carrinho do banco:', err);
+        // Não bloquear o fluxo se houver erro
+      }
+    });
   }
 
   refresh(): void {
@@ -89,6 +106,8 @@ export class CartComponent implements OnInit {
         const client = (list || []).find((c: any) => c.email === email);
         if (client?.id) {
           this.cart.setClient(client.id);
+          // Carregar itens do banco após definir o cliente
+          this.loadCartFromDatabase(client.id);
           this.refresh();
         }
       },
@@ -96,3 +115,4 @@ export class CartComponent implements OnInit {
     });
   }
 }
+

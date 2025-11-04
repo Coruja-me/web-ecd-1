@@ -68,20 +68,19 @@
           <span class="section-icon">3</span>
           Forma de Pagamento
         </h3>
-        <div *ngIf="clientCards.length > 0; else noCard" class="field">
+        <div class="field">
           <label for="cardId">Selecione um cartão</label>
-          <select id="cardId" formControlName="cardId">
+          <select id="cardId" formControlName="cardId" (change)="onCardChange()">
             <option [ngValue]="null">Selecione um cartão...</option>
             <option *ngFor="let card of clientCards" [ngValue]="card.numero">
               {{ card.bandeira }} - **** {{ (card.numero + '').slice(-4) }}
             </option>
+            <option [ngValue]="'NEW_CARD'">➕ Adicionar novo cartão</option>
           </select>
+          <small class="help-text" *ngIf="form.get('cardId')?.value === 'NEW_CARD'" style="display: block; margin-top: 5px; color: #2196F3; font-weight: bold;">
+            Você será redirecionado para adicionar um novo cartão no seu perfil. Após adicionar, volte ao checkout.
+          </small>
         </div>
-        <ng-template #noCard>
-          <div class="empty-state">
-            <p>Nenhum cartão cadastrado. Cadastre um na área de clientes.</p>
-          </div>
-        </ng-template>
       </section>
 
       <!-- Ações -->

@@ -18,6 +18,7 @@ export type OrderStatus =
   | 'CANCELADO';
 
 export interface OrderItem {
+  id?: number; // ID do OrderItem no banco
   cdId?: number; // Frontend
   productId?: number; // Backend
   titulo: string;
@@ -111,6 +112,7 @@ export class OrderService {
       clientId: backend.clientId,
       clientName: undefined, // Backend não retorna clientName
       items: (backend.items || []).map(item => ({
+        id: item.id, // ID do OrderItem
         cdId: item.productId,
         productId: item.productId,
         titulo: item.titulo,
@@ -237,9 +239,19 @@ export class OrderService {
     }
   }
 
-  delete(id: number): void {
-    this.ordersCache = this.ordersCache.filter((o) => o.id !== id);
-    this.ordersSubject.next([...this.ordersCache]);
+  delete(id: number): Observable<boolean> {
+    return this.http.delete<{ message: string }>(`${this.API_URL}/${id}`).pipe(
+      map(() => {
+        // Remover do cache local
+        this.ordersCache = this.ordersCache.filter((o) => o.id !== id);
+        this.ordersSubject.next([...this.ordersCache]);
+        return true;
+      }),
+      catchError((err) => {
+        console.error('Erro ao excluir pedido:', err);
+        return of(false);
+      })
+    );
   }
 
   transition(id: number, to: OrderStatus, by: string = 'system', reason?: string): Observable<boolean> {
@@ -331,6 +343,7 @@ export class OrderService {
       clientName: o.clientName,
       items: (o.items ?? []).map((item: any) => ({
         ...item,
+        id: item.id,
         cdId: item.cdId || item.productId,
         productId: item.productId || item.cdId,
       })),

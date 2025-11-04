@@ -5,6 +5,10 @@ import { ClientService, Client } from '../../clients/clients.service';
 import { StockService, Cd } from '../../stock/stock.service';
 import { OrderService, Order } from '../order.service';
 import { AuthService } from '../../../core/auth.service';
+import { ExchangeService } from '../../sales/exchange.service';
+import { ReturnService } from '../../sales/return.service';
+import { Exchange } from '../../../shared/model/sales/exchange';
+import { Return } from '../../../shared/model/sales/return';
 
 @Component({
   selector: 'app-order-form',
@@ -19,6 +23,12 @@ export class OrderFormComponent implements OnInit {
   viewMode = false;
   order?: Order;
   isClient = false; // Track if current user is a client (not admin)
+  pendingExchanges: Exchange[] = [];
+  pendingReturns: Return[] = [];
+  clientExchanges: Exchange[] = []; // Trocas do cliente para este pedido
+  clientReturns: Return[] = []; // Devoluções do cliente para este pedido
+  allExchanges: Exchange[] = []; // Todas as trocas do pedido (para admin)
+  allReturns: Return[] = []; // Todas as devoluções do pedido (para admin)
 
   get items(): FormArray {
     return this.form.get('items') as FormArray;
@@ -31,7 +41,9 @@ export class OrderFormComponent implements OnInit {
     private clientsService: ClientService,
     public stockService: StockService,
     private orderService: OrderService,
-    private auth: AuthService
+    private auth: AuthService,
+    private exchangeService: ExchangeService,
+    private returnService: ReturnService
   ) {}
 
   ngOnInit(): void {
@@ -105,6 +117,18 @@ export class OrderFormComponent implements OnInit {
         }
         console.log('OrderFormComponent.order encontrado:', order);
         this.order = order;
+
+        // Carregar trocas e devoluções pendentes deste pedido (admin - para aprovar/declinar)
+        if (this.viewMode && !this.isClient) {
+          this.loadPendingExchangesAndReturns();
+          // Também carregar todas as trocas e devoluções para mostrar histórico completo
+          this.loadAllExchangesAndReturns();
+        }
+        
+        // Carregar todas as trocas e devoluções do cliente para este pedido (cliente)
+        if (this.viewMode && this.isClient) {
+          this.loadClientExchangesAndReturns();
+        }
 
         const applyViewMode = () => {
           if (this.viewMode) {
@@ -348,5 +372,153 @@ export class OrderFormComponent implements OnInit {
     if (statusLower.includes('aprovado') || statusLower.includes('pago')) return 'aprovado';
     if (statusLower.includes('cancelado')) return 'cancelado';
     return '';
+  }
+
+  loadPendingExchangesAndReturns(): void {
+    if (!this.orderId) return;
+
+    // Carregar trocas pendentes do pedido
+    this.exchangeService.getAll(undefined, 'PENDENTE').subscribe({
+      next: (exchanges) => {
+        this.pendingExchanges = exchanges.filter(ex => ex.orderId === this.orderId);
+      },
+      error: (err) => console.error('Erro ao carregar trocas:', err)
+    });
+
+    // Carregar devoluções pendentes do pedido
+    this.returnService.getAll(undefined, 'PENDENTE').subscribe({
+      next: (returns) => {
+        this.pendingReturns = returns.filter(ret => ret.orderId === this.orderId);
+      },
+      error: (err) => console.error('Erro ao carregar devoluções:', err)
+    });
+  }
+
+  loadAllExchangesAndReturns(): void {
+    if (!this.orderId) return;
+
+    // Carregar todas as trocas deste pedido (para admin ver histórico completo)
+    this.exchangeService.getAll().subscribe({
+      next: (exchanges) => {
+        this.allExchanges = exchanges.filter(ex => ex.orderId === this.orderId);
+      },
+      error: (err) => console.error('Erro ao carregar todas as trocas:', err)
+    });
+
+    // Carregar todas as devoluções deste pedido (para admin ver histórico completo)
+    this.returnService.getAll().subscribe({
+      next: (returns) => {
+        this.allReturns = returns.filter(ret => ret.orderId === this.orderId);
+      },
+      error: (err) => console.error('Erro ao carregar todas as devoluções:', err)
+    });
+  }
+
+  loadClientExchangesAndReturns(): void {
+    if (!this.orderId || !this.order) return;
+    
+    const clientId = this.order.clientId;
+
+    // Carregar todas as trocas do cliente para este pedido
+    this.exchangeService.getAll(clientId).subscribe({
+      next: (exchanges) => {
+        this.clientExchanges = exchanges.filter(ex => ex.orderId === this.orderId);
+      },
+      error: (err) => console.error('Erro ao carregar trocas do cliente:', err)
+    });
+
+    // Carregar todas as devoluções do cliente para este pedido
+    this.returnService.getAll(clientId).subscribe({
+      next: (returns) => {
+        this.clientReturns = returns.filter(ret => ret.orderId === this.orderId);
+      },
+      error: (err) => console.error('Erro ao carregar devoluções do cliente:', err)
+    });
+  }
+
+  getStatusClassForClient(status: string): string {
+    switch (status) {
+      case 'PENDENTE': return 'status-pending';
+      case 'APROVADA': return 'status-approved';
+      case 'NEGADA': return 'status-rejected';
+      case 'CONCLUIDA': return 'status-completed';
+      case 'CANCELADA': return 'status-cancelled';
+      default: return 'status-default';
+    }
+  }
+
+  approveExchange(exchange: Exchange): void {
+    if (!confirm('Deseja aprovar esta solicitação de troca?')) return;
+    
+    this.exchangeService.approve(exchange.id).subscribe({
+      next: () => {
+        alert('Troca aprovada com sucesso!');
+        this.loadPendingExchangesAndReturns();
+        this.loadAllExchangesAndReturns();
+        // Recarregar página de pedidos se necessário
+        if (this.order) {
+          this.orderService.getById(this.order.id).subscribe(order => {
+            this.order = order;
+          });
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao aprovar troca:', err);
+        alert('Erro ao aprovar troca. Tente novamente.');
+      }
+    });
+  }
+
+  rejectExchange(exchange: Exchange): void {
+    if (!confirm('Deseja negar esta solicitação de troca?')) return;
+    
+    this.exchangeService.reject(exchange.id).subscribe({
+      next: () => {
+        alert('Troca negada com sucesso!');
+        this.loadPendingExchangesAndReturns();
+        this.loadAllExchangesAndReturns();
+      },
+      error: (err) => {
+        console.error('Erro ao negar troca:', err);
+        alert('Erro ao negar troca. Tente novamente.');
+      }
+    });
+  }
+
+  approveReturn(returnRequest: Return): void {
+    if (!confirm('Deseja aprovar esta solicitação de devolução?')) return;
+    
+    this.returnService.approve(returnRequest.id).subscribe({
+      next: () => {
+        alert('Devolução aprovada com sucesso!');
+        this.loadPendingExchangesAndReturns();
+        this.loadAllExchangesAndReturns();
+        if (this.order) {
+          this.orderService.getById(this.order.id).subscribe(order => {
+            this.order = order;
+          });
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao aprovar devolução:', err);
+        alert('Erro ao aprovar devolução. Tente novamente.');
+      }
+    });
+  }
+
+  rejectReturn(returnRequest: Return): void {
+    if (!confirm('Deseja negar esta solicitação de devolução?')) return;
+    
+    this.returnService.reject(returnRequest.id).subscribe({
+      next: () => {
+        alert('Devolução negada com sucesso!');
+        this.loadPendingExchangesAndReturns();
+        this.loadAllExchangesAndReturns();
+      },
+      error: (err) => {
+        console.error('Erro ao negar devolução:', err);
+        alert('Erro ao negar devolução. Tente novamente.');
+      }
+    });
   }
 }

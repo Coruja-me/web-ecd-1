@@ -1,0 +1,216 @@
+<div class="exchanges-management-container">
+  <header class="management-header">
+    <h1>Gestão de Trocas e Devoluções</h1>
+    <button class="btn ghost" (click)="loadData()" [disabled]="isLoading">
+      🔄 Atualizar
+    </button>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'exchanges'"
+      (click)="setActiveTab('exchanges')">
+      Trocas ({{ exchanges.length }})
+    </button>
+    <button 
+      class="tab-button" 
+      [class.active]="activeTab === 'returns'"
+      (click)="setActiveTab('returns')">
+      Devoluções ({{ returns.length }})
+    </button>
+  </div>
+
+  <div class="content-wrapper">
+    <!-- Lista -->
+    <section class="list-section">
+      <h2>{{ activeTab === 'exchanges' ? 'Solicitações de Troca' : 'Solicitações de Devolução' }}</h2>
+
+      <div *ngIf="isLoading" class="loading">
+        <p>Carregando...</p>
+      </div>
+
+      <!-- Lista de Trocas -->
+      <div *ngIf="activeTab === 'exchanges' && !isLoading" class="requests-list">
+        <div 
+          *ngFor="let exchange of exchanges" 
+          class="request-card"
+          [class.selected]="selectedExchange?.id === exchange.id"
+          (click)="viewDetails(exchange)">
+          <div class="card-header">
+            <div>
+              <strong>Troca #{{ exchange.id }}</strong>
+              <span class="order-ref">Pedido #{{ exchange.orderId }}</span>
+            </div>
+            <span class="status-badge" [class]="getStatusClass(exchange.status)">
+              {{ exchange.status }}
+            </span>
+          </div>
+          <div class="card-body">
+            <p class="motivo">{{ exchange.motivo }}</p>
+            <small class="date">{{ exchange.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          </div>
+          <div *ngIf="exchange.couponGenerated" class="coupon-info">
+            Cupom: <strong>{{ exchange.couponGenerated }}</strong>
+          </div>
+        </div>
+
+        <div *ngIf="exchanges.length === 0" class="empty-state">
+          Nenhuma solicitação de troca encontrada
+        </div>
+      </div>
+
+      <!-- Lista de Devoluções -->
+      <div *ngIf="activeTab === 'returns' && !isLoading" class="requests-list">
+        <div 
+          *ngFor="let returnRequest of returns" 
+          class="request-card"
+          [class.selected]="selectedReturn?.id === returnRequest.id"
+          (click)="viewReturnDetails(returnRequest)">
+          <div class="card-header">
+            <div>
+              <strong>Devolução #{{ returnRequest.id }}</strong>
+              <span class="order-ref">Pedido #{{ returnRequest.orderId }}</span>
+            </div>
+            <span class="status-badge" [class]="getStatusClass(returnRequest.status)">
+              {{ returnRequest.status }}
+            </span>
+          </div>
+          <div class="card-body">
+            <p class="motivo">{{ returnRequest.motivo }}</p>
+            <small class="date">{{ returnRequest.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+          </div>
+          <div *ngIf="returnRequest.receivedAt" class="received-info">
+            Recebido em: {{ returnRequest.receivedAt | date:'dd/MM/yyyy HH:mm' }}
+          </div>
+        </div>
+
+        <div *ngIf="returns.length === 0" class="empty-state">
+          Nenhuma solicitação de devolução encontrada
+        </div>
+      </div>
+    </section>
+
+    <!-- Detalhes e Ações -->
+    <section class="details-section" *ngIf="selectedExchange || selectedReturn">
+      <div *ngIf="selectedExchange" class="details-card">
+        <h3>Detalhes da Troca #{{ selectedExchange.id }}</h3>
+
+        <div class="detail-group">
+          <h4>Pedido Original</h4>
+          <p>Pedido #{{ selectedExchange.orderId }}</p>
+        </div>
+
+        <div class="detail-group">
+          <h4>Motivo</h4>
+          <p>{{ selectedExchange.motivo }}</p>
+        </div>
+
+        <div class="detail-group" *ngIf="selectedExchange.observacoes">
+          <h4>Observações</h4>
+          <p>{{ selectedExchange.observacoes }}</p>
+        </div>
+
+        <div class="detail-group">
+          <h4>Itens</h4>
+          <ul class="items-list">
+            <li *ngFor="let item of selectedExchange.items">
+              {{ item.orderItem?.titulo || 'Item ' + item.productId }} - Qtd: {{ item.quantidade }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="detail-group" *ngIf="selectedExchange.couponGenerated">
+          <h4>Cupom Gerado</h4>
+          <p class="coupon-code">{{ selectedExchange.couponGenerated }}</p>
+        </div>
+
+        <div class="detail-group">
+          <label>Observações para Aprovação/Negação</label>
+          <textarea 
+            [(ngModel)]="approvalObservations" 
+            rows="3" 
+            placeholder="Adicione observações (opcional)...">
+          </textarea>
+        </div>
+
+        <div class="actions" *ngIf="selectedExchange.status === 'PENDENTE'">
+          <button class="btn primary" (click)="approveExchange(selectedExchange.id)" [disabled]="isLoading">
+            ✅ Aprovar
+          </button>
+          <button class="btn danger" (click)="rejectExchange(selectedExchange.id)" [disabled]="isLoading">
+            ❌ Negar
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="selectedReturn" class="details-card">
+        <h3>Detalhes da Devolução #{{ selectedReturn.id }}</h3>
+
+        <div class="detail-group">
+          <h4>Pedido Original</h4>
+          <p>Pedido #{{ selectedReturn.orderId }}</p>
+        </div>
+
+        <div class="detail-group">
+          <h4>Motivo</h4>
+          <p>{{ selectedReturn.motivo }}</p>
+        </div>
+
+        <div class="detail-group" *ngIf="selectedReturn.observacoes">
+          <h4>Observações</h4>
+          <p>{{ selectedReturn.observacoes }}</p>
+        </div>
+
+        <div class="detail-group">
+          <h4>Itens</h4>
+          <ul class="items-list">
+            <li *ngFor="let item of selectedReturn.items">
+              {{ item.orderItem?.titulo || 'Item ' + item.productId }} - Qtd: {{ item.quantidade }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="detail-group" *ngIf="selectedReturn.receivedAt">
+          <h4>Data de Recebimento</h4>
+          <p>{{ selectedReturn.receivedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        </div>
+
+        <div class="detail-group">
+          <label>Observações para Aprovação/Negação</label>
+          <textarea 
+            [(ngModel)]="approvalObservations" 
+            rows="3" 
+            placeholder="Adicione observações (opcional)...">
+          </textarea>
+        </div>
+
+        <div class="actions">
+          <button 
+            *ngIf="selectedReturn.status === 'PENDENTE'" 
+            class="btn primary" 
+            (click)="approveReturn(selectedReturn.id)" 
+            [disabled]="isLoading">
+            ✅ Aprovar
+          </button>
+          <button 
+            *ngIf="selectedReturn.status === 'PENDENTE'" 
+            class="btn danger" 
+            (click)="rejectReturn(selectedReturn.id)" 
+            [disabled]="isLoading">
+            ❌ Negar
+          </button>
+          <button 
+            *ngIf="selectedReturn.status === 'APROVADA'" 
+            class="btn success" 
+            (click)="confirmReceived(selectedReturn.id)" 
+            [disabled]="isLoading">
+            📦 Confirmar Recebimento
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+

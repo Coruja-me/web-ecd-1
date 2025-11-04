@@ -61,6 +61,32 @@ export class CheckoutComponent implements OnInit {
     this.initializeForms();
     this.loadData();
     this.subscribeToCartChanges();
+
+    // Verificar se voltou do perfil após adicionar cartão
+    const checkoutReturn = sessionStorage.getItem('checkout_return');
+    if (checkoutReturn) {
+      try {
+        const returnData = JSON.parse(checkoutReturn);
+        sessionStorage.removeItem('checkout_return');
+        // Restaurar estado
+        const clientId = returnData.clientId;
+        this.checkoutForm.get('clientId')?.setValue(clientId);
+        this.currentStep = returnData.step || 3;
+        this.onClientChange();
+        
+        // Recarregar dados após um pequeno delay para garantir que os serviços foram atualizados
+        setTimeout(() => {
+          this.loadClientData(clientId);
+        }, 300);
+      } catch (e) {
+        console.error('Erro ao restaurar checkout:', e);
+      }
+    }
+
+    // Monitorar mudanças no select de cartão do paymentForm
+    this.paymentForm.get('creditCardId')?.valueChanges.subscribe(() => {
+      this.onCreditCardChange();
+    });
   }
 
   private initializeForms(): void {
@@ -160,9 +186,37 @@ export class CheckoutComponent implements OnInit {
     }
   }
 
+  onCreditCardChange(): void {
+    const cardId = this.paymentForm.get('creditCardId')?.value;
+    if (cardId === 'NEW_CARD') {
+      // Redirecionar para edição do cliente
+      const clientId = this.checkoutForm.get('clientId')?.value;
+      if (clientId) {
+        // Salvar estado do checkout no sessionStorage
+        sessionStorage.setItem('checkout_return', JSON.stringify({
+          clientId: clientId,
+          step: this.currentStep
+        }));
+        // Redirecionar para edição do cliente
+        this.router.navigate(['/app/clients/edit', clientId], { queryParams: { returnToCheckout: true } });
+      } else {
+        alert('Selecione um cliente primeiro');
+        this.paymentForm.get('creditCardId')?.setValue('');
+      }
+    }
+  }
+
   private loadClientData(clientId: number): void {
     this.clientAddresses = this.deliveryService.getAddressesByClient(clientId);
     this.clientCreditCards = this.paymentService.getCreditCardsByClient(clientId);
+    
+    // Se voltou do perfil, pode haver novos cartões/endereços
+    // Os serviços já devem ter recarregado do localStorage, mas vamos garantir
+    // Recarregar dados para garantir sincronização
+    setTimeout(() => {
+      this.clientAddresses = this.deliveryService.getAddressesByClient(clientId);
+      this.clientCreditCards = this.paymentService.getCreditCardsByClient(clientId);
+    }, 100);
   }
 
   private validateClientSelection(): boolean {
@@ -176,7 +230,22 @@ export class CheckoutComponent implements OnInit {
 
   onAddressChange(): void {
     const addressId = this.checkoutForm.get('deliveryAddressId')?.value;
-    if (addressId) {
+    if (addressId === 'NEW_ADDRESS') {
+      // Redirecionar para perfil e voltar depois
+      const clientId = this.checkoutForm.get('clientId')?.value;
+      if (clientId) {
+        // Salvar estado do checkout no sessionStorage
+        sessionStorage.setItem('checkout_return', JSON.stringify({
+          clientId: clientId,
+          step: this.currentStep
+        }));
+        // Redirecionar para perfil do cliente
+        this.router.navigate(['/app/profile'], { queryParams: { returnToCheckout: true } });
+      } else {
+        alert('Selecione um cliente primeiro');
+        this.checkoutForm.get('deliveryAddressId')?.setValue('');
+      }
+    } else if (addressId) {
       const address = this.clientAddresses.find(a => a.id === addressId);
       if (address) {
         this.salesService.setDeliveryAddress(address);
@@ -185,32 +254,8 @@ export class CheckoutComponent implements OnInit {
     }
   }
 
-  addNewAddress(): void {
-    if (this.addressForm.valid) {
-      const addressData = this.addressForm.value;
-      const validation = this.deliveryService.validateAddress(addressData);
-      
-      if (!validation.valid) {
-        this.addressError = validation.error || 'Endereço inválido';
-        return;
-      }
-
-      const clientId = this.checkoutForm.get('clientId')?.value;
-      const newAddress = this.deliveryService.addAddress({
-        ...addressData,
-        clientId,
-        isDefault: this.clientAddresses.length === 0
-      });
-
-      this.clientAddresses.push(newAddress);
-      this.checkoutForm.get('deliveryAddressId')?.setValue(newAddress.id);
-      this.onAddressChange();
-      this.addressForm.reset();
-      this.addressError = '';
-    } else {
-      this.addressForm.markAllAsTouched();
-    }
-  }
+  // Método removido - endereços agora são adicionados no perfil
+  // addNewAddress(): void { ... }
 
   searchZipCode(): void {
     const zipCode = this.addressForm.get('zipCode')?.value;

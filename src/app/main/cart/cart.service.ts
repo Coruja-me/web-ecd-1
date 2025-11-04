@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 export interface CartItem {
   cdId: number;
@@ -11,6 +13,7 @@ export interface CartItem {
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
+  private apiUrl = 'http://localhost:3000/api/cart';
   private itemsSubject = new BehaviorSubject<CartItem[]>([]);
   items$ = this.itemsSubject.asObservable();
 
@@ -19,6 +22,8 @@ export class CartService {
 
   private currentCoupon: string | null = null;
   private currentDiscount: number = 0;
+
+  constructor(private http: HttpClient) {}
 
   get items(): CartItem[] {
     return this.itemsSubject.value;
@@ -132,5 +137,46 @@ export class CartService {
     this.currentDiscount = desconto;
 
     return this.get();
+  }
+
+  // Carregar itens do carrinho do banco de dados
+  loadFromDatabase(clientId: number): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}?clientId=${clientId}`).pipe(
+      tap((response) => {
+        if (response.items && response.items.length > 0) {
+          // Adicionar itens do banco ao CartService
+          const items: CartItem[] = response.items.map((item: any) => ({
+            cdId: item.cdId || item.productId,
+            titulo: item.titulo,
+            valorUnitario: item.valorUnitario,
+            quantidade: item.quantidade,
+            clientId: item.clientId
+          }));
+          
+          // Mesclar com itens existentes (evitar duplicatas)
+          const existingItems = this.items.filter(i => i.clientId === clientId);
+          const mergedItems = [...existingItems];
+          
+          items.forEach((newItem) => {
+            const existingIndex = mergedItems.findIndex(
+              i => i.cdId === newItem.cdId && i.clientId === clientId
+            );
+            if (existingIndex >= 0) {
+              // Se já existe, manter a quantidade maior (pode ter sido atualizada localmente)
+              mergedItems[existingIndex] = {
+                ...mergedItems[existingIndex],
+                quantidade: Math.max(mergedItems[existingIndex].quantidade, newItem.quantidade)
+              };
+            } else {
+              mergedItems.push(newItem);
+            }
+          });
+          
+          // Manter itens de outros clientes
+          const otherClientItems = this.items.filter(i => i.clientId !== clientId);
+          this.itemsSubject.next([...otherClientItems, ...mergedItems]);
+        }
+      })
+    );
   }
 }
