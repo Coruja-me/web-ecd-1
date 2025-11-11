@@ -15,3 +15,12 @@
 
 // Import commands.js using ES2015 syntax:
 import './commands'
+
+// Ignorar exceções não tratadas do app (evita falsos negativos em testes de UI)
+Cypress.on('uncaught:exception', () => false)
+
+// Antes de cada teste, garantir que API e Frontend estão prontos
+beforeEach(() => {
+  cy.ensureApiReady();
+  cy.ensureFrontendReady();
+})

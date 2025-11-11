@@ -22,6 +22,9 @@ import { faCreditCard, faMapMarkerAlt, faTicketAlt, faShoppingCart } from '@fort
   styleUrls: ['./checkout.component.scss']
 })
 export class CheckoutComponent implements OnInit, OnDestroy {
+calcFrete() {
+throw new Error('Method not implemented.');
+}
 
   checkoutForm!: FormGroup;
   couponForm!: FormGroup;
