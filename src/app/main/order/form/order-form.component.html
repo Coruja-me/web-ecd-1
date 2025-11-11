@@ -1,5 +1,4 @@
 <div class="order-view-container">
-  <!-- Header com título e badges -->
   <header class="order-header">
     <div class="header-title">
       <h1 class="order-title">
@@ -17,7 +16,6 @@
     </div>
   </header>
 
-  <!-- Timeline de histórico -->
   <section *ngIf="order?.history?.length" class="order-timeline">
     <h3 class="timeline-title">Histórico</h3>
     <div class="timeline">
@@ -33,11 +31,9 @@
     </div>
   </section>
 
-  <!-- Seção de Trocas e Devoluções do Cliente (apenas para cliente) -->
   <section *ngIf="viewMode && isClient && (clientExchanges.length > 0 || clientReturns.length > 0)" class="exchange-return-section client-section">
     <h3 class="section-title">Minhas Solicitações</h3>
     
-    <!-- Trocas do Cliente -->
     <div *ngIf="clientExchanges.length > 0" class="pending-requests">
       <h4 class="subsection-title">🔄 Minhas Trocas</h4>
       <div *ngFor="let exchange of clientExchanges" class="request-card client-request-card">
@@ -54,11 +50,27 @@
           <div *ngIf="exchange.status === 'NEGADA'" class="status-message rejected">
             ⚠️ Sua solicitação de troca foi negada.
           </div>
+          <div *ngIf="exchange.status === 'TROCA EM ANDAMENTO'" class="status-message in-progress">
+            🔄 Troca em andamento. Aguardando retorno do produto.
+          </div>
+          <div *ngIf="exchange.status === 'CONCLUIDA'" class="status-message approved">
+            ✅ Troca concluída!
+            <div class="coupon-info" style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+              <strong>🎫 Cupom de Troca:</strong> 
+              <span class="coupon-code" style="font-size: 1.1em; font-weight: bold; color: #4CAF50;">{{ getExchangeCouponCode(exchange) }}</span>
+              <div *ngIf="getExchangeCouponValueForExchange(exchange) > 0">
+                <br><strong>Valor:</strong> R$ {{ getExchangeCouponValueForExchange(exchange).toFixed(2) }}
+              </div>
+              <div *ngIf="getExchangeCouponValueForExchange(exchange) === 0">
+                <br><small style="color: #666;">Valor será calculado quando o cupom for usado</small>
+              </div>
+              <br><span *ngIf="isExchangeCouponUsed(exchange)" style="color: #f44336;">⚠️ Este cupom já foi utilizado</span>
+              <span *ngIf="!isExchangeCouponUsed(exchange) && exchange.status === 'CONCLUIDA'" style="color: #4CAF50;">✅ Cupom disponível para uso no próximo pedido</span>
+              <span *ngIf="exchange.status !== 'CONCLUIDA'" style="color: #ff9800;">⏳ Cupom será gerado quando a troca for concluída</span>
+            </div>
+          </div>
           <div *ngIf="exchange.status === 'APROVADA'" class="status-message approved">
             ✅ Sua solicitação de troca foi aprovada!
-            <span *ngIf="exchange.couponGenerated" class="coupon-info">
-              Cupom gerado: <strong>{{ exchange.couponGenerated }}</strong>
-            </span>
           </div>
           <div *ngIf="exchange.status === 'PENDENTE'" class="status-message pending">
             ⏳ Aguardando análise da administração.
@@ -67,7 +79,6 @@
       </div>
     </div>
 
-    <!-- Devoluções do Cliente -->
     <div *ngIf="clientReturns.length > 0" class="pending-requests">
       <h4 class="subsection-title">↩️ Minhas Devoluções</h4>
       <div *ngFor="let returnRequest of clientReturns" class="request-card client-request-card">
@@ -98,11 +109,9 @@
     </div>
   </section>
 
-  <!-- Seção de Trocas e Devoluções do Cliente (apenas para admin - histórico completo) -->
   <section *ngIf="viewMode && !isClient && (allExchanges.length > 0 || allReturns.length > 0)" class="exchange-return-section admin-section">
     <h3 class="section-title">Solicitações de Trocas e Devoluções</h3>
     
-    <!-- Trocas do Cliente (para admin ver) -->
     <div *ngIf="allExchanges.length > 0" class="pending-requests">
       <h4 class="subsection-title">🔄 Trocas</h4>
       <div *ngFor="let exchange of allExchanges" class="request-card admin-request-card">
@@ -119,11 +128,27 @@
           <div *ngIf="exchange.status === 'NEGADA'" class="status-message rejected">
             ⚠️ Solicitação de troca foi negada.
           </div>
+          <div *ngIf="exchange.status === 'TROCA EM ANDAMENTO'" class="status-message in-progress">
+            🔄 Troca em andamento. Aguardando retorno do produto.
+          </div>
+          <div *ngIf="exchange.status === 'CONCLUIDA'" class="status-message approved">
+            ✅ Troca concluída!
+            <div class="coupon-info" style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+              <strong>🎫 Cupom de Troca:</strong> 
+              <span class="coupon-code" style="font-size: 1.1em; font-weight: bold; color: #4CAF50;">{{ getExchangeCouponCode(exchange) }}</span>
+              <div *ngIf="getExchangeCouponValueForExchange(exchange) > 0">
+                <br><strong>Valor:</strong> R$ {{ getExchangeCouponValueForExchange(exchange).toFixed(2) }}
+              </div>
+              <div *ngIf="getExchangeCouponValueForExchange(exchange) === 0">
+                <br><small style="color: #666;">Valor será calculado quando o cupom for usado</small>
+              </div>
+              <br><span *ngIf="isExchangeCouponUsed(exchange)" style="color: #f44336;">⚠️ Este cupom já foi utilizado</span>
+              <span *ngIf="!isExchangeCouponUsed(exchange) && exchange.status === 'CONCLUIDA'" style="color: #4CAF50;">✅ Cupom disponível para uso no próximo pedido</span>
+              <span *ngIf="exchange.status !== 'CONCLUIDA'" style="color: #ff9800;">⏳ Cupom será gerado quando a troca for concluída</span>
+            </div>
+          </div>
           <div *ngIf="exchange.status === 'APROVADA'" class="status-message approved">
             ✅ Solicitação de troca foi aprovada!
-            <span *ngIf="exchange.couponGenerated" class="coupon-info">
-              Cupom gerado: <strong>{{ exchange.couponGenerated }}</strong>
-            </span>
           </div>
           <div *ngIf="exchange.status === 'PENDENTE'" class="status-message pending">
             ⏳ Aguardando análise.
@@ -137,10 +162,14 @@
             ❌ Declinar
           </button>
         </div>
+        <div class="request-actions" *ngIf="exchange.status === 'TROCA EM ANDAMENTO'">
+          <button type="button" class="btn success btn-sm" (click)="confirmExchangeReceived(exchange)">
+            📦 Confirmar Recebimento e Gerar Cupom
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Devoluções do Cliente (para admin ver) -->
     <div *ngIf="allReturns.length > 0" class="pending-requests">
       <h4 class="subsection-title">↩️ Devoluções</h4>
       <div *ngFor="let returnRequest of allReturns" class="request-card admin-request-card">
@@ -175,15 +204,18 @@
             ❌ Declinar
           </button>
         </div>
+        <div class="request-actions" *ngIf="returnRequest.status === 'APROVADA'">
+          <button type="button" class="btn success btn-sm" (click)="confirmReturnReceived(returnRequest)">
+            📦 Confirmar Recebimento
+          </button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Seção de Trocas e Devoluções Pendentes (apenas para admin - apenas para ações rápidas) -->
   <section *ngIf="viewMode && !isClient && (pendingExchanges.length > 0 || pendingReturns.length > 0) && (allExchanges.length === 0 && allReturns.length === 0)" class="exchange-return-section">
     <h3 class="section-title">Solicitações Pendentes</h3>
     
-    <!-- Trocas Pendentes -->
     <div *ngIf="pendingExchanges.length > 0" class="pending-requests">
       <h4 class="subsection-title">🔄 Trocas Pendentes</h4>
       <div *ngFor="let exchange of pendingExchanges" class="request-card">
@@ -206,7 +238,6 @@
       </div>
     </div>
 
-    <!-- Devoluções Pendentes -->
     <div *ngIf="pendingReturns.length > 0" class="pending-requests">
       <h4 class="subsection-title">↩️ Devoluções Pendentes</h4>
       <div *ngFor="let returnRequest of pendingReturns" class="request-card">
@@ -231,19 +262,16 @@
   </section>
 
   <div class="order-content">
-    <!-- Formulário Principal -->
     <form [formGroup]="form" class="order-form">
-      <!-- Seção: Informações do Cliente -->
       <section class="form-section">
         <h3 class="section-title">
           <span class="section-icon">1</span>
           Informações do Cliente
         </h3>
         <div class="grid">
-          <!-- Cliente - apenas para admin -->
           <div class="field" *ngIf="!isClient">
             <label for="clientId">Cliente</label>
-            <select id="clientId" formControlName="clientId" [disabled]="viewMode">
+            <select id="clientId" formControlName="clientId">
               <option [ngValue]="null">Selecione...</option>
               <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.nome }}</option>
             </select>
@@ -258,7 +286,6 @@
         </div>
       </section>
 
-      <!-- Seção: Itens do Pedido -->
       <section class="form-section">
         <div class="section-header">
           <h3 class="section-title">
@@ -331,7 +358,6 @@
         </div>
       </section>
 
-      <!-- Ações -->
       <div class="actions" *ngIf="!viewMode">
         <button type="button" class="btn ghost" (click)="cancel()">Cancelar</button>
         <button type="button" class="btn primary" (click)="save()">Salvar Pedido</button>
@@ -339,8 +365,7 @@
       <div class="actions" *ngIf="viewMode">
         <button type="button" class="btn ghost" (click)="cancel()">Voltar</button>
         
-        <!-- Botões de solicitação de troca/devolução (apenas para clientes) -->
-        <div class="request-actions" *ngIf="isClient && order && (order.status === 'ENTREGUE' || order.status === 'TRANSPORTE' || order.status === 'APROVADA')">
+        <div class="request-actions" *ngIf="isClient && order && order.status === 'ENTREGUE' && !hasApprovedOrCompletedExchangeOrReturn()">
           <button 
             type="button" 
             class="btn warning" 
@@ -356,10 +381,36 @@
             ↩️ Solicitar Devolução
           </button>
         </div>
+
+        <div class="request-actions" *ngIf="isClient && order && (order.status === 'EM TRANSPORTE' || order.status === 'TRANSPORTE')">
+          <button 
+            type="button" 
+            class="btn success" 
+            (click)="confirmDelivery()"
+            title="Confirmar que recebeu o pedido">
+            ✅ Confirmar Entrega
+          </button>
+        </div>
+
+        <div class="request-actions" *ngIf="!isClient && order && order.status === 'EM PROCESSAMENTO'">
+          <button 
+            type="button" 
+            class="btn primary" 
+            (click)="approveProcessing()"
+            title="Aprovar pedido e enviar para transporte">
+            ✅ Aprovar e Enviar para Transporte
+          </button>
+          <button 
+            type="button" 
+            class="btn danger" 
+            (click)="rejectProcessing()"
+            title="Recusar pedido">
+            ❌ Recusar Pedido
+          </button>
+        </div>
       </div>
     </form>
 
-    <!-- Resumo Financeiro -->
     <div class="order-summary">
       <h3 class="summary-title">Resumo Financeiro</h3>
       <div class="summary-content">

@@ -10,7 +10,7 @@ export interface CartItem {
 export interface Coupon {
   id: string;
   code: string;
-  type: 'PERCENTAGE' | 'FIXED' | 'EXCHANGE';
+  type: 'PERCENTAGE' | 'FIXED' | 'EXCHANGE' | 'FINAL_CHECKOUT';
   value: number;
   minValue?: number;
   maxDiscount?: number;
@@ -18,6 +18,7 @@ export interface Coupon {
   usedCount?: number;
   maxUses?: number;
   isActive: boolean;
+  isLocal?: boolean;
 }
 
 export interface CreditCard {

@@ -34,11 +34,9 @@ export class ExchangeRequestComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Obter tipo da rota
     const path = this.route.snapshot.routeConfig?.path || '';
     this.type = path.includes('return') ? 'return' : 'exchange';
 
-    // Obter orderId da rota
     const orderId = this.route.snapshot.paramMap.get('orderId');
     if (orderId) {
       this.orderService.getById(Number(orderId)).subscribe({
@@ -65,7 +63,6 @@ export class ExchangeRequestComponent implements OnInit {
       items: this.fb.array([])
     });
 
-    // Criar form controls para cada item do pedido
     if (this.order && this.order.items) {
       this.order.items.forEach(item => {
         this.items.push(this.fb.group({
@@ -122,8 +119,6 @@ export class ExchangeRequestComponent implements OnInit {
       }))
       .filter(({ control }) => control.get('selected')?.value)
       .map(({ control, originalItem }) => {
-        // O orderItemId deve ser o ID do OrderItem no banco
-        // Se não tiver id, tentar usar productId como fallback (para pedidos antigos)
         const orderItemId = originalItem.id || originalItem.productId || originalItem.cdId!;
         
         console.log('Item selecionado:', {
@@ -152,7 +147,7 @@ export class ExchangeRequestComponent implements OnInit {
       this.exchangeService.create(request as CreateExchangeRequest).subscribe({
         next: () => {
           alert('Solicitação de troca criada com sucesso!');
-          this.router.navigate(['/app/orders']);
+          this.router.navigate(['/app/orders/view', this.order!.id]);
         },
         error: (err) => {
           console.error('Erro ao criar troca:', err);
@@ -165,7 +160,7 @@ export class ExchangeRequestComponent implements OnInit {
       this.returnService.create(request as CreateReturnRequest).subscribe({
         next: () => {
           alert('Solicitação de devolução criada com sucesso!');
-          this.router.navigate(['/app/orders']);
+          this.router.navigate(['/app/orders/view', this.order!.id]);
         },
         error: (err) => {
           console.error('Erro ao criar devolução:', err);

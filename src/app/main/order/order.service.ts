@@ -10,12 +10,15 @@ export type PaymentStatus = 'PENDENTE' | 'APROVADO' | 'REPROVADO' | 'ESTORNADO';
 export type OrderStatus =
   | 'RASCUNHO'
   | 'EM ABERTO'
+  | 'EM PROCESSAMENTO'
   | 'PROCESSANDO'
   | 'APROVADA'
   | 'REPROVADA'
+  | 'EM TRANSPORTE'
   | 'TRANSPORTE'
   | 'ENTREGUE'
-  | 'CANCELADO';
+  | 'CANCELADO'
+  | 'DEVOLVIDO'; // Status interno (admin) - exibido como CANCELADO para user
 
 export interface OrderItem {
   id?: number; // ID do OrderItem no banco
@@ -79,12 +82,15 @@ export class OrderService {
   private allowed: Record<OrderStatus, OrderStatus[]> = {
     RASCUNHO: ['PROCESSANDO', 'CANCELADO'],
     'EM ABERTO': ['APROVADA', 'REPROVADA', 'PROCESSANDO', 'CANCELADO'],
+    'EM PROCESSAMENTO': ['EM TRANSPORTE', 'CANCELADO'],
     PROCESSANDO: ['APROVADA', 'REPROVADA', 'CANCELADO'],
-    APROVADA: ['TRANSPORTE', 'CANCELADO'],
+    APROVADA: ['EM TRANSPORTE', 'TRANSPORTE', 'CANCELADO'],
     REPROVADA: ['CANCELADO'],
+    'EM TRANSPORTE': ['ENTREGUE', 'CANCELADO'],
     TRANSPORTE: ['ENTREGUE', 'CANCELADO'],
     ENTREGUE: [],
     CANCELADO: [],
+    DEVOLVIDO: [], // Status final - não pode mudar
   };
 
   constructor(
@@ -123,8 +129,8 @@ export class OrderService {
       total: Number(backend.total),
       desconto: Number(backend.desconto || 0),
       cupom: backend.cupom,
-      status: this.normalizeStatus(backend.status),
-      paymentStatus: this.normalizePayment(backend.paymentStatus, this.normalizeStatus(backend.status)),
+      status: this.normalizeStatus(backend.status, this.auth.getRole() === 'CLIENT'),
+      paymentStatus: this.normalizePayment(backend.paymentStatus, this.normalizeStatus(backend.status, this.auth.getRole() === 'CLIENT')),
       createdAt: backend.createdAt,
       updatedAt: backend.updatedAt,
       history: [],
@@ -242,7 +248,6 @@ export class OrderService {
   delete(id: number): Observable<boolean> {
     return this.http.delete<{ message: string }>(`${this.API_URL}/${id}`).pipe(
       map(() => {
-        // Remover do cache local
         this.ordersCache = this.ordersCache.filter((o) => o.id !== id);
         this.ordersSubject.next([...this.ordersCache]);
         return true;
@@ -335,7 +340,7 @@ export class OrderService {
   }
 
   private ensureDefaults(o: any): Order {
-    const status = this.normalizeStatus(o.status);
+    const status = this.normalizeStatus(o.status, this.auth.getRole() === 'CLIENT');
     const paymentStatus = this.normalizePayment(o.paymentStatus, status);
     return {
       id: o.id,
@@ -358,17 +363,22 @@ export class OrderService {
     };
   }
 
-  normalizeStatus(s: any): OrderStatus {
-    if (!s) return 'EM ABERTO';
+  normalizeStatus(s: any, isClient: boolean = false): OrderStatus {
+    if (!s) return 'EM PROCESSAMENTO';
     const x = String(s).toUpperCase();
-    if (x === 'EM ABERTO') return 'EM ABERTO';
-    if (x === 'ABERTO' || x === 'PROCESSANDO') return 'PROCESSANDO';
+    if (x === 'EM ABERTO' || x === 'ABERTO') return 'EM ABERTO';
+    if (x === 'EM PROCESSAMENTO' || x === 'PROCESSAMENTO') return 'EM PROCESSAMENTO';
+    if (x === 'PROCESSANDO') return 'PROCESSANDO';
     if (x === 'PAGO' || x === 'APROVADA') return 'APROVADA';
     if (x === 'REPROVADO' || x === 'REPROVADA') return 'REPROVADA';
-    if (x === 'TRANSPORTE' || x === 'EM TRANSPORTE' || x === 'EM TRÂNSITO') return 'TRANSPORTE';
+    if (x === 'EM TRANSPORTE' || x === 'EM TRÂNSITO') return 'EM TRANSPORTE';
+    if (x === 'TRANSPORTE') return 'TRANSPORTE';
     if (x === 'ENTREGUE') return 'ENTREGUE';
+    if (x === 'DEVOLVIDO') {
+      return 'DEVOLVIDO';
+    }
     if (x === 'CANCELADO') return 'CANCELADO';
-    return 'EM ABERTO';
+    return 'EM PROCESSAMENTO';
   }
 
   private normalizePayment(p: any, status: OrderStatus): PaymentStatus {

@@ -6,7 +6,6 @@
     </button>
   </header>
 
-  <!-- Tabs -->
   <div class="tabs">
     <button 
       class="tab-button" 
@@ -23,7 +22,6 @@
   </div>
 
   <div class="content-wrapper">
-    <!-- Lista -->
     <section class="list-section">
       <h2>{{ activeTab === 'exchanges' ? 'Solicitações de Troca' : 'Solicitações de Devolução' }}</h2>
 
@@ -31,7 +29,6 @@
         <p>Carregando...</p>
       </div>
 
-      <!-- Lista de Trocas -->
       <div *ngIf="activeTab === 'exchanges' && !isLoading" class="requests-list">
         <div 
           *ngFor="let exchange of exchanges" 
@@ -51,8 +48,13 @@
             <p class="motivo">{{ exchange.motivo }}</p>
             <small class="date">{{ exchange.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
           </div>
-          <div *ngIf="exchange.couponGenerated" class="coupon-info">
-            Cupom: <strong>{{ exchange.couponGenerated }}</strong>
+          <div *ngIf="exchange.status === 'CONCLUIDA'" class="coupon-info" style="margin-top: 5px;">
+            🎫 Cupom: <strong>{{ getExchangeCouponCode(exchange) }}</strong>
+            <span *ngIf="getExchangeCouponValueForExchange(exchange) > 0"> 
+              (R$ {{ getExchangeCouponValueForExchange(exchange).toFixed(2) }})
+            </span>
+            <span *ngIf="isExchangeCouponUsed(exchange)" style="color: #f44336;"> - Utilizado</span>
+            <span *ngIf="!isExchangeCouponUsed(exchange) && exchange.status === 'CONCLUIDA'" style="color: #4CAF50;"> - Disponível</span>
           </div>
         </div>
 
@@ -61,7 +63,6 @@
         </div>
       </div>
 
-      <!-- Lista de Devoluções -->
       <div *ngIf="activeTab === 'returns' && !isLoading" class="requests-list">
         <div 
           *ngFor="let returnRequest of returns" 
@@ -92,7 +93,6 @@
       </div>
     </section>
 
-    <!-- Detalhes e Ações -->
     <section class="details-section" *ngIf="selectedExchange || selectedReturn">
       <div *ngIf="selectedExchange" class="details-card">
         <h3>Detalhes da Troca #{{ selectedExchange.id }}</h3>
@@ -121,9 +121,26 @@
           </ul>
         </div>
 
-        <div class="detail-group" *ngIf="selectedExchange.couponGenerated">
-          <h4>Cupom Gerado</h4>
-          <p class="coupon-code">{{ selectedExchange.couponGenerated }}</p>
+        <div class="detail-group" *ngIf="selectedExchange.status === 'CONCLUIDA'">
+          <h4>🎫 Cupom de Troca</h4>
+          <p class="coupon-code" style="font-size: 1.2em; font-weight: bold; color: #4CAF50;">
+            {{ getExchangeCouponCode(selectedExchange) }}
+          </p>
+          <div *ngIf="getExchangeCouponValueForExchange(selectedExchange) > 0">
+            <p><strong>Valor:</strong> R$ {{ getExchangeCouponValueForExchange(selectedExchange).toFixed(2) }}</p>
+          </div>
+          <div *ngIf="getExchangeCouponValueForExchange(selectedExchange) === 0 && selectedExchange.status === 'CONCLUIDA'">
+            <p><small style="color: #666;">Valor será calculado quando o cupom for usado</small></p>
+          </div>
+          <p *ngIf="isExchangeCouponUsed(selectedExchange)" style="color: #f44336;">
+            ⚠️ Este cupom já foi utilizado
+          </p>
+          <p *ngIf="!isExchangeCouponUsed(selectedExchange) && selectedExchange.status === 'CONCLUIDA'" style="color: #4CAF50;">
+            ✅ Cupom disponível para uso no próximo pedido
+          </p>
+          <p *ngIf="selectedExchange.status !== 'CONCLUIDA'" style="color: #ff9800;">
+            ⏳ Cupom será gerado quando a troca for concluída
+          </p>
         </div>
 
         <div class="detail-group">
@@ -135,12 +152,27 @@
           </textarea>
         </div>
 
-        <div class="actions" *ngIf="selectedExchange.status === 'PENDENTE'">
-          <button class="btn primary" (click)="approveExchange(selectedExchange.id)" [disabled]="isLoading">
+        <div class="actions">
+          <button 
+            *ngIf="selectedExchange && isPendingStatus(selectedExchange.status)" 
+            class="btn primary" 
+            (click)="approveExchange(selectedExchange.id)" 
+            [disabled]="isLoading">
             ✅ Aprovar
           </button>
-          <button class="btn danger" (click)="rejectExchange(selectedExchange.id)" [disabled]="isLoading">
+          <button 
+            *ngIf="selectedExchange && isPendingStatus(selectedExchange.status)" 
+            class="btn danger" 
+            (click)="rejectExchange(selectedExchange.id)" 
+            [disabled]="isLoading">
             ❌ Negar
+          </button>
+          <button 
+            *ngIf="selectedExchange && isInProgressStatus(selectedExchange.status)" 
+            class="btn success" 
+            (click)="confirmExchangeReceived(selectedExchange.id)" 
+            [disabled]="isLoading">
+            📦 Confirmar Recebimento do Produto e Gerar Cupom
           </button>
         </div>
       </div>

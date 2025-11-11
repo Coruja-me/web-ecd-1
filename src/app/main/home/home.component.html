@@ -1,5 +1,4 @@
 <div class="home-container">
-  <!-- Header do Dashboard -->
   <div class="home-header">
     <div class="header-content">
       <h1 class="welcome-title">Bem-vindo, {{ userName || 'Usuário' }}! 👋</h1>
@@ -7,9 +6,7 @@
     </div>
   </div>
 
-  <!-- Cards de Acesso Rápido -->
   <div class="cards-grid">
-    <!-- Admin Cards -->
     <div class="card" routerLink="/app/clients" *ngIf="userRole === 'ADMIN'">
       <div class="card-icon">👥</div>
       <h3>Clientes</h3>
@@ -31,7 +28,6 @@
       <span class="card-badge">Disponível</span>
     </div>
 
-    <!-- Client Cards -->
     <div class="card" routerLink="/app/profile" *ngIf="userRole === 'CLIENT'">
       <div class="card-icon">👤</div>
       <h3>Perfil</h3>
@@ -61,7 +57,6 @@
     </div>
   </div>
 
-  <!-- Área de Informações -->
   <div class="info-section" *ngIf="userRole === 'ADMIN'">
     <h2 class="section-title">📊 Estatísticas Rápidas</h2>
     <div class="stats-grid">
@@ -89,7 +84,6 @@
     </div>
   </div>
 
-  <!-- Mensagem para Cliente -->
   <div class="client-welcome" *ngIf="userRole === 'CLIENT'">
     <div class="client-icon">🛍️</div>
     <h2>Bem-vindo ao eCD!</h2>

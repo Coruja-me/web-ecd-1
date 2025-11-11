@@ -220,19 +220,15 @@ export class ClientsFormComponent implements OnInit {
 
     const payload: Client = this.clientForm.value;
 
-    // Verificar se deve voltar ao checkout
     const returnToCheckout = this.route.snapshot.queryParams['returnToCheckout'] === 'true';
     
     if (this.id) {
       this.clientService.update(this.id, payload).subscribe(() => {
-        // Sincronizar cartões e endereços com os serviços
         const clientId = this.id!;
         
-        // Sincronizar cartões do formulário para PaymentService
         const cartoesForm = this.cartoes.value || [];
         cartoesForm.forEach((cartao: any) => {
           if (cartao.numero && cartao.nomeImpresso && cartao.bandeira) {
-            // Verificar se já existe
             const existingCards = this.paymentService.getCreditCardsByClient(clientId);
             const exists = existingCards.some(c => 
               c.cardNumber.replace(/\s/g, '') === cartao.numero.replace(/\s/g, '')
@@ -252,11 +248,9 @@ export class ClientsFormComponent implements OnInit {
           }
         });
         
-        // Sincronizar endereços do formulário para DeliveryService
         const enderecosForm = this.enderecosEntrega.value || [];
         enderecosForm.forEach((endereco: any) => {
           if (endereco.logradouro && endereco.numero && endereco.bairro) {
-            // Verificar se já existe
             const existingAddresses = this.deliveryService.getAddressesByClient(clientId);
             const exists = existingAddresses.some(a => 
               a.street === endereco.logradouro && 
@@ -282,7 +276,6 @@ export class ClientsFormComponent implements OnInit {
         });
         
         if (returnToCheckout) {
-          // Aguardar sincronização e voltar ao checkout
           setTimeout(() => {
             this.router.navigate(['/app/cart/checkout']);
           }, 500);

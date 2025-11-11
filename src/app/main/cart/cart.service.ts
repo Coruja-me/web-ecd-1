@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { tap, map, catchError } from 'rxjs/operators';
+import { CouponService } from '../sales/coupon.service';
+import { ExchangeCouponService } from '../sales/exchange-coupon.service';
 
 export interface CartItem {
   cdId: number;
@@ -22,8 +24,13 @@ export class CartService {
 
   private currentCoupon: string | null = null;
   private currentDiscount: number = 0;
+  private appliedCoupons: Array<{ code: string; value: number; type: string }> = [];
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private couponService: CouponService,
+    private exchangeCouponService: ExchangeCouponService
+  ) {}
 
   get items(): CartItem[] {
     return this.itemsSubject.value;
@@ -34,13 +41,20 @@ export class CartService {
   }
 
   setClient(id: number | null) {
+    const previousClientId = this.selectedClientId;
     this.selectedClientIdSubject.next(id);
+    
+    if (previousClientId !== null && previousClientId !== id) {
+      this.clearCoupons();
+    }
+    
     if (id) {
-
       const updated = this.items.map(i =>
         i.clientId ? i : { ...i, clientId: id }
       );
       this.itemsSubject.next(updated);
+    } else {
+      this.clearCoupons();
     }
   }
 
@@ -51,7 +65,8 @@ export class CartService {
       : [];
 
     const subtotal = items.reduce((s, i) => s + i.valorUnitario * i.quantidade, 0);
-    const desconto = this.currentDiscount;
+    const desconto = this.calculateTotalDiscount(subtotal);
+    this.currentDiscount = desconto;
     const frete = 0;
     const cupom = this.currentCoupon;
 
@@ -112,39 +127,135 @@ export class CartService {
   clearForClient(clientId?: number | null) {
     const cid = clientId ?? this.selectedClientId;
     this.itemsSubject.next(this.items.filter((i) => i.clientId !== cid));
+    this.currentCoupon = null;
+    this.currentDiscount = 0;
+    this.appliedCoupons = [];
   }
 
   clearAll() {
     this.itemsSubject.next([]);
     this.currentCoupon = null;
     this.currentDiscount = 0;
+    this.appliedCoupons = [];
   }
 
-  applyCoupon(code: string) {
-    const state = this.get();
-    const subtotal = state.subtotal;
+  clearCoupons(): void {
+    this.currentCoupon = null;
+    this.currentDiscount = 0;
+    this.appliedCoupons = [];
+  }
 
-    let desconto = 0;
+  applyCoupon(code: string): Observable<{ success: boolean; error?: string }> {
+    const currentState = this.get();
+    const subtotal = currentState.subtotal;
+    const clientId = currentState.clientId;
+
+    if (!code || !code.trim()) {
+      return of({ success: false, error: 'Código do cupom não informado' });
+    }
+
+    const codeUpper = code.toUpperCase().trim();
+
+    if (this.appliedCoupons.find(c => c.code.toUpperCase() === codeUpper)) {
+      return of({ success: false, error: 'Cupom já aplicado' });
+    }
+
+    if (codeUpper.startsWith('TROCA')) {
+      if (!clientId) {
+        return of({ success: false, error: 'Cliente não selecionado' });
+      }
+
+      return this.exchangeCouponService.validateCoupon(codeUpper, clientId).pipe(
+        map(validation => {
+          if (!validation || !validation.valid) {
+            return { success: false, error: validation?.error || 'Cupom inválido' };
+          }
+
+          if (!validation.coupon) {
+            return { success: false, error: 'Cupom não encontrado' };
+          }
+
+          const couponValue = Number(validation.coupon.value) || 0;
+          
+          if (couponValue === 0) {
+            return { success: false, error: 'Cupom inválido: valor zerado' };
+          }
+          
+          this.appliedCoupons.push({
+            code: codeUpper,
+            value: couponValue,
+            type: 'EXCHANGE'
+          });
+
+          this.currentCoupon = codeUpper;
+          const updatedState = this.get();
+          this.currentDiscount = updatedState.desconto;
+
+          return { success: true };
+        }),
+        catchError(error => {
+          return of({ success: false, error: error?.error?.message || 'Erro ao validar cupom' });
+        })
+      );
+    }
+
+    const validation = this.couponService.validateCoupon(codeUpper, subtotal, clientId || undefined);
+
+    if (!validation.valid) {
+      return of({ success: false, error: validation.error || 'Cupom inválido' });
+    }
+
+    if (!validation.coupon) {
+      return of({ success: false, error: 'Cupom não encontrado' });
+    }
+
+    this.appliedCoupons.push({
+      code: codeUpper,
+      value: validation.coupon.value || 0,
+      type: validation.coupon.type
+    });
+
+    this.currentCoupon = codeUpper;
+    const finalState = this.get();
+    this.currentDiscount = finalState.desconto;
+
+    return of({ success: true });
+  }
+
+  private calculateTotalDiscount(subtotal: number): number {
+    let totalDiscount = 0;
+
+    for (const appliedCoupon of this.appliedCoupons) {
+      if (appliedCoupon.type === 'EXCHANGE') {
+        totalDiscount += appliedCoupon.value;
+      } else {
+        const coupon = this.couponService.getCouponByCode(appliedCoupon.code);
+        if (coupon) {
+          totalDiscount += this.couponService.calculateDiscount(coupon, subtotal);
+        }
+      }
+    }
+
+    return Math.min(totalDiscount, subtotal);
+  }
+
+  removeCoupon(code: string): void {
     const codeUpper = code.toUpperCase();
-
-    if (code === '10') desconto = subtotal * 0.10;
-    if (code === '20') desconto = subtotal * 0.20;
-    if (codeUpper === 'DESC10') desconto = 10;
-    if (codeUpper === 'COMPRA1') desconto = subtotal * 0.30; // 30% de desconto
-    if (codeUpper === '30FF') desconto = 30; // R$ 30,00 fixo
-
-    this.currentCoupon = code;
-    this.currentDiscount = desconto;
-
-    return this.get();
+    this.appliedCoupons = this.appliedCoupons.filter(c => c.code.toUpperCase() !== codeUpper);
+    
+    const state = this.get();
+    this.currentCoupon = this.appliedCoupons.length > 0 ? this.appliedCoupons[0].code : null;
+    this.currentDiscount = this.calculateTotalDiscount(state.subtotal);
   }
 
-  // Carregar itens do carrinho do banco de dados
+  getAppliedCoupons(): Array<{ code: string; value: number; type: string }> {
+    return [...this.appliedCoupons];
+  }
+
   loadFromDatabase(clientId: number): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}?clientId=${clientId}`).pipe(
       tap((response) => {
         if (response.items && response.items.length > 0) {
-          // Adicionar itens do banco ao CartService
           const items: CartItem[] = response.items.map((item: any) => ({
             cdId: item.cdId || item.productId,
             titulo: item.titulo,
@@ -153,7 +264,6 @@ export class CartService {
             clientId: item.clientId
           }));
           
-          // Mesclar com itens existentes (evitar duplicatas)
           const existingItems = this.items.filter(i => i.clientId === clientId);
           const mergedItems = [...existingItems];
           
@@ -162,7 +272,6 @@ export class CartService {
               i => i.cdId === newItem.cdId && i.clientId === clientId
             );
             if (existingIndex >= 0) {
-              // Se já existe, manter a quantidade maior (pode ter sido atualizada localmente)
               mergedItems[existingIndex] = {
                 ...mergedItems[existingIndex],
                 quantidade: Math.max(mergedItems[existingIndex].quantidade, newItem.quantidade)
@@ -172,7 +281,6 @@ export class CartService {
             }
           });
           
-          // Manter itens de outros clientes
           const otherClientItems = this.items.filter(i => i.clientId !== clientId);
           this.itemsSubject.next([...otherClientItems, ...mergedItems]);
         }

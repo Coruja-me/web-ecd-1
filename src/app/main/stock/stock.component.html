@@ -1,10 +1,8 @@
 <main class="estoque-container">
-  <!-- MODO PRODUTOS (readonly): Visualização com cards -->
   <div *ngIf="isReadonly" class="products-view">
     <header class="products-header">
       <h1>Produtos Disponíveis</h1>
       
-      <!-- Botão de carrinho -->
       <div *ngIf="!isAdmin" class="cart-button-wrapper">
         <button class="btn primary cart-button" (click)="goToCart()" title="Ver carrinho">
           🛒 Carrinho
@@ -12,7 +10,6 @@
       </div>
     </header>
 
-    <!-- Grid de produtos -->
     <div class="products-grid">
       <div *ngFor="let cd of cds" class="product-card" [class.inactive]="!cd.ativo || cd.estoque <= 0">
         <div class="product-header">
@@ -59,14 +56,12 @@
         </div>
       </div>
       
-      <!-- Mensagem quando não há produtos -->
       <div *ngIf="cds.length === 0" class="empty-state">
         <p>Nenhum produto disponível no momento.</p>
       </div>
     </div>
   </div>
 
-  <!-- MODO ADMIN (estoque): Tabela melhorada -->
   <div *ngIf="!isReadonly" class="stock-view">
     <header class="stock-header">
       <h1>Estoque de CDs</h1>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClientService, Client } from '../../clients/clients.service';
@@ -7,28 +7,31 @@ import { OrderService, Order } from '../order.service';
 import { AuthService } from '../../../core/auth.service';
 import { ExchangeService } from '../../sales/exchange.service';
 import { ReturnService } from '../../sales/return.service';
+import { CouponService } from '../../sales/coupon.service';
 import { Exchange } from '../../../shared/model/sales/exchange';
 import { Return } from '../../../shared/model/sales/return';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-order-form',
   templateUrl: './order-form.component.html',
   styleUrls: ['./order-form.component.scss']
 })
-export class OrderFormComponent implements OnInit {
+export class OrderFormComponent implements OnInit, OnDestroy {
   form!: FormGroup;
   clients: Client[] = [];
   cds: Cd[] = [];
   orderId?: number;
   viewMode = false;
   order?: Order;
-  isClient = false; // Track if current user is a client (not admin)
+  isClient = false;
   pendingExchanges: Exchange[] = [];
   pendingReturns: Return[] = [];
-  clientExchanges: Exchange[] = []; // Trocas do cliente para este pedido
-  clientReturns: Return[] = []; // Devoluções do cliente para este pedido
-  allExchanges: Exchange[] = []; // Todas as trocas do pedido (para admin)
-  allReturns: Return[] = []; // Todas as devoluções do pedido (para admin)
+  clientExchanges: Exchange[] = [];
+  clientReturns: Return[] = [];
+  allExchanges: Exchange[] = [];
+  allReturns: Return[] = [];
+  private routeSubscription?: Subscription;
 
   get items(): FormArray {
     return this.form.get('items') as FormArray;
@@ -43,7 +46,8 @@ export class OrderFormComponent implements OnInit {
     private orderService: OrderService,
     private auth: AuthService,
     private exchangeService: ExchangeService,
-    private returnService: ReturnService
+    private returnService: ReturnService,
+    private couponService: CouponService
   ) {}
 
   ngOnInit(): void {
@@ -51,8 +55,11 @@ export class OrderFormComponent implements OnInit {
 
     this.isClient = this.auth.getRole() === 'CLIENT';
     
+    this.viewMode = this.route.snapshot.data['viewMode'] === true;
+    console.log('OrderFormComponent.viewMode:', this.viewMode);
+    
     this.form = this.fb.group({
-      clientId: [null, Validators.required],
+      clientId: [{ value: null, disabled: this.viewMode }, Validators.required],
       clientName: [{ value: '', disabled: true }],
       items: this.fb.array([]),
       total: [{ value: 0, disabled: true }],
@@ -60,9 +67,34 @@ export class OrderFormComponent implements OnInit {
       cupom: [{ value: '', disabled: true }]
     });
 
-    this.viewMode = this.route.snapshot.data['viewMode'] === true;
-    console.log('OrderFormComponent.viewMode:', this.viewMode);
-
+    this.routeSubscription = this.route.paramMap.subscribe(params => {
+      const idParam = params.get('id');
+      if (idParam) {
+        const newOrderId = Number(idParam);
+        if (newOrderId !== this.orderId) {
+          this.orderId = newOrderId;
+          this.clientExchanges = [];
+          this.clientReturns = [];
+          this.allExchanges = [];
+          this.allReturns = [];
+          this.pendingExchanges = [];
+          this.pendingReturns = [];
+          this.order = undefined;
+          this.loadOrderIfNeeded();
+        } else if (this.orderId && this.order) {
+          this.reloadExchangesAndReturns();
+        }
+      } else {
+        this.orderId = undefined;
+        this.order = undefined;
+        this.clientExchanges = [];
+        this.clientReturns = [];
+        this.allExchanges = [];
+        this.allReturns = [];
+        this.pendingExchanges = [];
+        this.pendingReturns = [];
+      }
+    });
 
     if (!this.isClient) {
       this.clientsService.getAll().subscribe(list => {
@@ -73,14 +105,20 @@ export class OrderFormComponent implements OnInit {
           this.form.get('clientName')?.setValue(c ? c.nome : '');
         });
 
-        this.loadOrderIfNeeded();
+        const idParam = this.route.snapshot.paramMap.get('id');
+        if (idParam) {
+          this.orderId = Number(idParam);
+          this.loadOrderIfNeeded();
+        }
       });
     } else {
-
+      const idParam = this.route.snapshot.paramMap.get('id');
+      if (idParam) {
+        this.orderId = Number(idParam);
+      }
+      
       this.clientsService.getAll().subscribe(list => {
         this.clients = list;
-
-        this.loadOrderIfNeeded();
       });
     }
 
@@ -92,16 +130,28 @@ export class OrderFormComponent implements OnInit {
 
     const idParam = this.route.snapshot.paramMap.get('id');
     console.log('OrderFormComponent.idParam:', idParam);
-    if (idParam) {
-      this.orderId = Number(idParam);
-
-
-      if (this.clients.length > 0) {
-        this.loadOrderIfNeeded();
-      }
-    } else {
+    if (!idParam) {
       this.addItem();
       this.recalcTotal();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.routeSubscription) {
+      this.routeSubscription.unsubscribe();
+    }
+  }
+
+  private reloadExchangesAndReturns(): void {
+    if (!this.orderId) return;
+
+    if (this.viewMode && !this.isClient) {
+      this.loadPendingExchangesAndReturns();
+      this.loadAllExchangesAndReturns();
+    }
+    
+    if (this.viewMode && this.isClient) {
+      this.loadClientExchangesAndReturns();
     }
   }
 
@@ -115,17 +165,13 @@ export class OrderFormComponent implements OnInit {
           this.router.navigate(['/app/orders']);
           return;
         }
-        console.log('OrderFormComponent.order encontrado:', order);
         this.order = order;
 
-        // Carregar trocas e devoluções pendentes deste pedido (admin - para aprovar/declinar)
         if (this.viewMode && !this.isClient) {
           this.loadPendingExchangesAndReturns();
-          // Também carregar todas as trocas e devoluções para mostrar histórico completo
           this.loadAllExchangesAndReturns();
         }
         
-        // Carregar todas as trocas e devoluções do cliente para este pedido (cliente)
         if (this.viewMode && this.isClient) {
           this.loadClientExchangesAndReturns();
         }
@@ -215,10 +261,10 @@ export class OrderFormComponent implements OnInit {
 
     const group = this.fb.group({
       cdId: [{ value: item?.cdId ?? null, disabled: isReadonly }, isReadonly ? [] : Validators.required],
-      titulo: [{ value: item?.titulo ?? '', disabled: isReadonly || true }], // Always readonly as it's auto-filled
+      titulo: [{ value: item?.titulo ?? '', disabled: isReadonly || true }],
       quantidade: [{ value: item?.quantidade ?? 1, disabled: isReadonly }, isReadonly ? [] : [Validators.required, Validators.min(1)]],
-      valorUnitario: [{ value: item?.valorUnitario ?? 0, disabled: isReadonly || true }], // Always readonly
-      subtotal: [{ value: item?.subtotal ?? 0, disabled: isReadonly || true }] // Always readonly
+      valorUnitario: [{ value: item?.valorUnitario ?? 0, disabled: isReadonly || true }],
+      subtotal: [{ value: item?.subtotal ?? 0, disabled: isReadonly || true }]
     });
 
     group.get('cdId')?.valueChanges.subscribe(id => {
@@ -248,7 +294,7 @@ export class OrderFormComponent implements OnInit {
       clientNameControl.enable({ emitEvent: false });
     }
     clientNameControl?.setValue(order.clientName || 'Cliente');
-    if (this.viewMode || true) { // Sempre readonly para clientName
+    if (this.viewMode || true) {
       clientNameControl?.disable({ emitEvent: false });
     }
     this.items.clear();
@@ -377,7 +423,6 @@ export class OrderFormComponent implements OnInit {
   loadPendingExchangesAndReturns(): void {
     if (!this.orderId) return;
 
-    // Carregar trocas pendentes do pedido
     this.exchangeService.getAll(undefined, 'PENDENTE').subscribe({
       next: (exchanges) => {
         this.pendingExchanges = exchanges.filter(ex => ex.orderId === this.orderId);
@@ -385,7 +430,6 @@ export class OrderFormComponent implements OnInit {
       error: (err) => console.error('Erro ao carregar trocas:', err)
     });
 
-    // Carregar devoluções pendentes do pedido
     this.returnService.getAll(undefined, 'PENDENTE').subscribe({
       next: (returns) => {
         this.pendingReturns = returns.filter(ret => ret.orderId === this.orderId);
@@ -397,7 +441,6 @@ export class OrderFormComponent implements OnInit {
   loadAllExchangesAndReturns(): void {
     if (!this.orderId) return;
 
-    // Carregar todas as trocas deste pedido (para admin ver histórico completo)
     this.exchangeService.getAll().subscribe({
       next: (exchanges) => {
         this.allExchanges = exchanges.filter(ex => ex.orderId === this.orderId);
@@ -405,7 +448,6 @@ export class OrderFormComponent implements OnInit {
       error: (err) => console.error('Erro ao carregar todas as trocas:', err)
     });
 
-    // Carregar todas as devoluções deste pedido (para admin ver histórico completo)
     this.returnService.getAll().subscribe({
       next: (returns) => {
         this.allReturns = returns.filter(ret => ret.orderId === this.orderId);
@@ -419,7 +461,6 @@ export class OrderFormComponent implements OnInit {
     
     const clientId = this.order.clientId;
 
-    // Carregar todas as trocas do cliente para este pedido
     this.exchangeService.getAll(clientId).subscribe({
       next: (exchanges) => {
         this.clientExchanges = exchanges.filter(ex => ex.orderId === this.orderId);
@@ -427,7 +468,6 @@ export class OrderFormComponent implements OnInit {
       error: (err) => console.error('Erro ao carregar trocas do cliente:', err)
     });
 
-    // Carregar todas as devoluções do cliente para este pedido
     this.returnService.getAll(clientId).subscribe({
       next: (returns) => {
         this.clientReturns = returns.filter(ret => ret.orderId === this.orderId);
@@ -447,15 +487,36 @@ export class OrderFormComponent implements OnInit {
     }
   }
 
+  hasApprovedOrCompletedExchangeOrReturn(): boolean {
+    if (this.order && this.order.status === 'DEVOLVIDO') {
+      return true;
+    }
+
+    const hasExchange = this.clientExchanges.some(ex => 
+      ex.status === 'PENDENTE' || 
+      ex.status === 'APROVADA' || 
+      ex.status === 'TROCA EM ANDAMENTO' || 
+      ex.status === 'CONCLUIDA'
+    );
+
+    const hasReturn = this.clientReturns.some(ret => 
+      ret.status === 'PENDENTE' || 
+      ret.status === 'APROVADA' || 
+      ret.status === 'CONCLUIDA'
+    );
+
+    return hasExchange || hasReturn;
+  }
+
   approveExchange(exchange: Exchange): void {
-    if (!confirm('Deseja aprovar esta solicitação de troca?')) return;
+    if (!confirm('Deseja aprovar esta solicitação de troca? A troca entrará em andamento e aguardará o retorno do produto.')) return;
     
     this.exchangeService.approve(exchange.id).subscribe({
-      next: () => {
-        alert('Troca aprovada com sucesso!');
+      next: (updatedExchange) => {
+        alert('Troca aprovada! Status alterado para TROCA EM ANDAMENTO. Aguarde o retorno do produto para gerar o cupom.');
         this.loadPendingExchangesAndReturns();
         this.loadAllExchangesAndReturns();
-        // Recarregar página de pedidos se necessário
+        this.loadClientExchangesAndReturns();
         if (this.order) {
           this.orderService.getById(this.order.id).subscribe(order => {
             this.order = order;
@@ -485,6 +546,42 @@ export class OrderFormComponent implements OnInit {
     });
   }
 
+  confirmExchangeReceived(exchange: Exchange): void {
+    if (!confirm('Deseja confirmar o recebimento dos produtos devolvidos? O cupom CUPOMTROCA ficará disponível para uso.')) return;
+    
+    this.exchangeService.confirmReceived(exchange.id).subscribe({
+      next: (updatedExchange) => {
+        const generatedCoupon = (updatedExchange as any).generatedCoupon;
+        const orderTotal = (updatedExchange as any).orderTotal || 0;
+        
+        if (generatedCoupon && generatedCoupon.code) {
+          alert(`Recebimento confirmado com sucesso!\n\n🎫 Cupom de Troca Gerado:\n\nCódigo: ${generatedCoupon.code}\nValor: R$ ${generatedCoupon.value.toFixed(2)}\n\nEste cupom pode ser usado em uma única compra.`);
+        } else if (orderTotal > 0) {
+          this.couponService.resetExchangeCouponStatus();
+          this.couponService.setExchangeCouponValue(orderTotal);
+          alert(`Recebimento confirmado com sucesso!\n\n🎫 Cupom de Troca Disponível: CUPOMTROCA\n\nValor: R$ ${orderTotal.toFixed(2)}\n\nEste cupom pode ser usado em uma única compra.`);
+        } else {
+          alert('Recebimento confirmado com sucesso!\n\nO cupom será gerado em breve.');
+        }
+        
+        this.loadPendingExchangesAndReturns();
+        this.loadAllExchangesAndReturns();
+        this.loadClientExchangesAndReturns();
+        
+        if (this.order) {
+          this.orderService.getById(this.order.id).subscribe(order => {
+            this.order = order;
+          });
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao confirmar recebimento:', err);
+        const errorMessage = err?.error?.message || 'Erro ao confirmar recebimento. Tente novamente.';
+        alert(errorMessage);
+      }
+    });
+  }
+
   approveReturn(returnRequest: Return): void {
     if (!confirm('Deseja aprovar esta solicitação de devolução?')) return;
     
@@ -493,6 +590,7 @@ export class OrderFormComponent implements OnInit {
         alert('Devolução aprovada com sucesso!');
         this.loadPendingExchangesAndReturns();
         this.loadAllExchangesAndReturns();
+        this.loadClientExchangesAndReturns();
         if (this.order) {
           this.orderService.getById(this.order.id).subscribe(order => {
             this.order = order;
@@ -514,11 +612,156 @@ export class OrderFormComponent implements OnInit {
         alert('Devolução negada com sucesso!');
         this.loadPendingExchangesAndReturns();
         this.loadAllExchangesAndReturns();
+        this.loadClientExchangesAndReturns();
       },
       error: (err) => {
         console.error('Erro ao negar devolução:', err);
         alert('Erro ao negar devolução. Tente novamente.');
       }
     });
+  }
+
+  confirmReturnReceived(returnRequest: Return): void {
+    if (!confirm('Deseja confirmar o recebimento dos produtos devolvidos? O pedido será cancelado e os itens retornarão ao estoque.')) return;
+    
+    this.returnService.confirmReceived(returnRequest.id).subscribe({
+      next: () => {
+        alert('Recebimento confirmado! A devolução foi concluída e o pedido foi cancelado.');
+        this.loadPendingExchangesAndReturns();
+        this.loadAllExchangesAndReturns();
+        this.loadClientExchangesAndReturns();
+        if (this.order) {
+          this.orderService.getById(this.order.id).subscribe(order => {
+            this.order = order;
+          });
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao confirmar recebimento:', err);
+        alert('Erro ao confirmar recebimento. Tente novamente.');
+      }
+    });
+  }
+
+  confirmDelivery(): void {
+    if (!this.order) return;
+    
+    if (!confirm('Deseja confirmar que recebeu o pedido?')) return;
+    
+    this.orderService.updateStatus(this.order.id, 'ENTREGUE').subscribe({
+      next: (updatedOrder) => {
+        alert('Entrega confirmada com sucesso!');
+        this.order = updatedOrder;
+        this.loadOrderIfNeeded();
+      },
+      error: (err) => {
+        console.error('Erro ao confirmar entrega:', err);
+        alert('Erro ao confirmar entrega. Tente novamente.');
+      }
+    });
+  }
+
+  approveProcessing(): void {
+    if (!this.order) return;
+
+    if (!confirm('Deseja aprovar este pedido e enviá-lo para transporte? O status de pagamento será alterado para APROVADO.')) return;
+
+    this.orderService.updateStatus(this.order.id, 'EM TRANSPORTE', 'APROVADO').subscribe({
+      next: (updatedOrder) => {
+        alert('Pedido aprovado e enviado para transporte! Status de pagamento alterado para APROVADO.');
+        this.order = updatedOrder;
+        this.loadOrderIfNeeded();
+      },
+      error: (err) => {
+        console.error('Erro ao aprovar pedido:', err);
+        alert('Erro ao aprovar pedido. Tente novamente.');
+      }
+    });
+  }
+
+  rejectProcessing(): void {
+    if (!this.order) return;
+    
+    if (!confirm('Deseja recusar este pedido? O pedido será cancelado.')) return;
+    
+    this.orderService.updateStatus(this.order.id, 'CANCELADO').subscribe({
+      next: (updatedOrder) => {
+        alert('Pedido recusado e cancelado.');
+        this.order = updatedOrder;
+        this.loadOrderIfNeeded();
+      },
+      error: (err) => {
+        console.error('Erro ao recusar pedido:', err);
+        alert('Erro ao recusar pedido. Tente novamente.');
+      }
+    });
+  }
+
+  isExchangeCouponAvailable(): boolean {
+    return this.couponService.isExchangeCouponAvailable();
+  }
+
+  getExchangeCouponValue(): number {
+    try {
+      const storedValue = localStorage.getItem('exchange_coupon_value');
+      const value = storedValue ? parseFloat(storedValue) : 0;
+      
+      if (value === 0 && this.order) {
+        return this.order.total || 0;
+      }
+      
+      return value;
+    } catch {
+      return this.order?.total || 0;
+    }
+  }
+
+  getExchangeCouponValueForExchange(exchange: Exchange): number {
+    if (exchange.generatedCoupon && exchange.generatedCoupon.value) {
+      return exchange.generatedCoupon.value;
+    }
+    
+    try {
+      const storedValue = localStorage.getItem('exchange_coupon_value');
+      if (storedValue) {
+        const value = parseFloat(storedValue);
+        if (value > 0) {
+          return value;
+        }
+      }
+      
+      if (this.order && this.order.id === exchange.orderId) {
+        return this.order.total || 0;
+      }
+    } catch {
+    }
+    
+    return 0;
+  }
+
+  getExchangeCouponCode(exchange?: Exchange): string {
+    if (exchange?.generatedCoupon?.code) {
+      return exchange.generatedCoupon.code;
+    }
+    
+    if (exchange?.couponGenerated) {
+      return exchange.couponGenerated;
+    }
+    
+    return 'CUPOMTROCA';
+  }
+
+  isExchangeCouponUsed(exchange?: Exchange): boolean {
+    if (exchange?.generatedCoupon) {
+      return exchange.generatedCoupon.used;
+    }
+    
+    try {
+      const stored = localStorage.getItem('used_exchange_coupons');
+      const used = stored ? JSON.parse(stored) : [];
+      return used.includes('CUPOMTROCA');
+    } catch {
+      return false;
+    }
   }
 }

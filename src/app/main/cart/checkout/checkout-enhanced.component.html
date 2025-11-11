@@ -1,5 +1,4 @@
 <div class="checkout-container">
-  <!-- Header com progresso -->
   <header class="checkout-header">
     <h1>Finalizar Compra</h1>
     <div class="progress-bar">
@@ -17,7 +16,6 @@
     </div>
   </header>
 
-  <!-- Resumo do carrinho -->
   <aside class="cart-summary">
     <h3>Resumo do Pedido</h3>
     <div class="summary-content">
@@ -51,7 +49,6 @@
         </div>
       </div>
 
-      <!-- Cupons aplicados -->
       <div class="applied-coupons" *ngIf="cartSummary.coupons.length > 0">
         <h4>Cupons Aplicados:</h4>
         <div *ngFor="let coupon of cartSummary.coupons" class="coupon-item">
@@ -64,9 +61,7 @@
     </div>
   </aside>
 
-  <!-- Conteúdo principal -->
   <main class="checkout-content">
-    <!-- Etapa 1: Seleção de Cliente -->
     <div *ngIf="currentStep === 1" class="step-content">
       <h2>Selecionar Cliente</h2>
       <form [formGroup]="checkoutForm">
@@ -82,11 +77,9 @@
       </form>
     </div>
 
-    <!-- Etapa 2: Endereço de Entrega -->
     <div *ngIf="currentStep === 2" class="step-content">
       <h2>Endereço de Entrega</h2>
       
-      <!-- Endereços existentes -->
       <div class="existing-addresses">
         <h3>Endereços Cadastrados</h3>
         <div class="address-list">
@@ -106,7 +99,6 @@
             </label>
           </div>
           
-          <!-- Opção para adicionar novo endereço -->
           <div class="address-card add-new-address-card" *ngIf="clientAddresses.length === 0 || checkoutForm.get('deliveryAddressId')?.value === 'NEW_ADDRESS'">
             <input 
               type="radio" 
@@ -123,9 +115,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Formulário de novo endereço (removido - redireciona para perfil) -->
-      <!-- <div class="new-address">
         <h3>Adicionar Novo Endereço</h3>
         <form [formGroup]="addressForm">
           <div class="form-row">
@@ -185,11 +174,9 @@
       </div> -->
     </div>
 
-    <!-- Etapa 3: Forma de Pagamento -->
     <div *ngIf="currentStep === 3" class="step-content">
       <h2>Forma de Pagamento</h2>
       
-      <!-- Métodos de pagamento adicionados -->
       <div *ngIf="cartSummary.paymentMethods.length > 0" class="payment-methods">
         <h3>Métodos de Pagamento</h3>
         <div *ngFor="let method of cartSummary.paymentMethods; let i = index" class="payment-method">
@@ -206,7 +193,6 @@
         </div>
       </div>
 
-      <!-- Adicionar método de pagamento -->
       <div class="add-payment">
         <h3>Adicionar Método de Pagamento</h3>
         <form [formGroup]="paymentForm">
@@ -217,7 +203,6 @@
             </select>
           </div>
 
-          <!-- Cartões existentes -->
           <div class="existing-cards">
             <div class="form-group">
               <label>Usar Cartão Cadastrado:</label>
@@ -255,7 +240,6 @@
       </div>
     </div>
 
-    <!-- Etapa 4: Confirmação -->
     <div *ngIf="currentStep === 4" class="step-content">
       <h2>Confirmação do Pedido</h2>
       
@@ -309,7 +293,6 @@
       </div>
     </div>
 
-    <!-- Cupons -->
     <div class="coupons-section">
       <h3>Aplicar Cupom</h3>
       <form [formGroup]="couponForm">
@@ -325,7 +308,6 @@
       </form>
     </div>
 
-    <!-- Navegação -->
     <div class="step-navigation">
       <button 
         *ngIf="currentStep > 1" 
@@ -333,6 +315,14 @@
         (click)="previousStep()" 
         class="btn-secondary">
         Voltar
+      </button>
+      
+      <button 
+        type="button" 
+        (click)="cancelCheckout()" 
+        class="btn-ghost"
+        style="margin-right: auto;">
+        Cancelar
       </button>
       
       <button 

@@ -1,12 +1,10 @@
 <section class="login-container">
   <div class="login-card">
-    <!-- Header -->
     <div class="login-header">
       <h1>Bem-vindo</h1>
       <p class="subtitle">Faça login para acessar o sistema</p>
     </div>
 
-    <!-- Formulário -->
     <form (ngSubmit)="login($event)">
       <div class="form-group">
         <label for="email">
@@ -42,13 +40,11 @@
         />
       </div>
 
-      <!-- Mensagem de erro -->
       <div class="error-message" *ngIf="erro">
         <span class="error-icon">⚠️</span>
         {{ erro }}
       </div>
 
-      <!-- Botão de submit -->
       <button 
         type="submit" 
         class="btn-primary" 
@@ -60,12 +56,10 @@
       </button>
     </form>
 
-    <!-- Link de cadastro -->
     <button type="button" class="btn-link" (click)="primeiroAcesso()" [disabled]="loading">
       Primeiro acesso? Cadastre-se aqui
     </button>
   </div>
 
-  <!-- Decoração de fundo -->
   <div class="login-bg"></div>
 </section>

@@ -44,5 +44,9 @@ export class ExchangeService {
   cancel(id: number, observacoes?: string): Observable<Exchange> {
     return this.updateStatus(id, 'CANCELADA', observacoes);
   }
+
+  confirmReceived(id: number): Observable<Exchange> {
+    return this.http.post<Exchange>(`${this.API_URL}/${id}/confirm-received`, {});
+  }
 }
 

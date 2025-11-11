@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SalesService } from '../../sales/sales.service';
@@ -21,7 +21,7 @@ import { faCreditCard, faMapMarkerAlt, faTicketAlt, faShoppingCart } from '@fort
   templateUrl: './checkout.component.html',
   styleUrls: ['./checkout.component.scss']
 })
-export class CheckoutComponent implements OnInit {
+export class CheckoutComponent implements OnInit, OnDestroy {
 
   checkoutForm!: FormGroup;
   couponForm!: FormGroup;
@@ -59,22 +59,20 @@ export class CheckoutComponent implements OnInit {
 
   ngOnInit(): void {
     this.initializeForms();
+    this.salesService.clearLocalCheckoutCoupon();
     this.loadData();
     this.subscribeToCartChanges();
 
-    // Verificar se voltou do perfil após adicionar cartão
     const checkoutReturn = sessionStorage.getItem('checkout_return');
     if (checkoutReturn) {
       try {
         const returnData = JSON.parse(checkoutReturn);
         sessionStorage.removeItem('checkout_return');
-        // Restaurar estado
         const clientId = returnData.clientId;
         this.checkoutForm.get('clientId')?.setValue(clientId);
         this.currentStep = returnData.step || 3;
         this.onClientChange();
         
-        // Recarregar dados após um pequeno delay para garantir que os serviços foram atualizados
         setTimeout(() => {
           this.loadClientData(clientId);
         }, 300);
@@ -83,10 +81,13 @@ export class CheckoutComponent implements OnInit {
       }
     }
 
-    // Monitorar mudanças no select de cartão do paymentForm
     this.paymentForm.get('creditCardId')?.valueChanges.subscribe(() => {
       this.onCreditCardChange();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.salesService.clearLocalCheckoutCoupon();
   }
 
   private initializeForms(): void {
@@ -154,6 +155,15 @@ export class CheckoutComponent implements OnInit {
 
   previousStep(): void {
     this.currentStep--;
+    if (this.currentStep === 1) {
+      this.salesService.clearLocalCheckoutCoupon();
+    }
+  }
+
+  cancelCheckout(): void {
+    this.salesService.clearLocalCheckoutCoupon();
+    this.salesService.clearCart();
+    this.router.navigate(['/app/cart']);
   }
 
   goToStep(step: number): void {
@@ -189,15 +199,12 @@ export class CheckoutComponent implements OnInit {
   onCreditCardChange(): void {
     const cardId = this.paymentForm.get('creditCardId')?.value;
     if (cardId === 'NEW_CARD') {
-      // Redirecionar para edição do cliente
       const clientId = this.checkoutForm.get('clientId')?.value;
       if (clientId) {
-        // Salvar estado do checkout no sessionStorage
         sessionStorage.setItem('checkout_return', JSON.stringify({
           clientId: clientId,
           step: this.currentStep
         }));
-        // Redirecionar para edição do cliente
         this.router.navigate(['/app/clients/edit', clientId], { queryParams: { returnToCheckout: true } });
       } else {
         alert('Selecione um cliente primeiro');
@@ -210,9 +217,6 @@ export class CheckoutComponent implements OnInit {
     this.clientAddresses = this.deliveryService.getAddressesByClient(clientId);
     this.clientCreditCards = this.paymentService.getCreditCardsByClient(clientId);
     
-    // Se voltou do perfil, pode haver novos cartões/endereços
-    // Os serviços já devem ter recarregado do localStorage, mas vamos garantir
-    // Recarregar dados para garantir sincronização
     setTimeout(() => {
       this.clientAddresses = this.deliveryService.getAddressesByClient(clientId);
       this.clientCreditCards = this.paymentService.getCreditCardsByClient(clientId);
@@ -231,15 +235,12 @@ export class CheckoutComponent implements OnInit {
   onAddressChange(): void {
     const addressId = this.checkoutForm.get('deliveryAddressId')?.value;
     if (addressId === 'NEW_ADDRESS') {
-      // Redirecionar para perfil e voltar depois
       const clientId = this.checkoutForm.get('clientId')?.value;
       if (clientId) {
-        // Salvar estado do checkout no sessionStorage
         sessionStorage.setItem('checkout_return', JSON.stringify({
           clientId: clientId,
           step: this.currentStep
         }));
-        // Redirecionar para perfil do cliente
         this.router.navigate(['/app/profile'], { queryParams: { returnToCheckout: true } });
       } else {
         alert('Selecione um cliente primeiro');
@@ -253,9 +254,6 @@ export class CheckoutComponent implements OnInit {
       }
     }
   }
-
-  // Método removido - endereços agora são adicionados no perfil
-  // addNewAddress(): void { ... }
 
   searchZipCode(): void {
     const zipCode = this.addressForm.get('zipCode')?.value;
@@ -364,16 +362,40 @@ export class CheckoutComponent implements OnInit {
 
   applyCoupon(): void {
     const couponCode = this.couponForm.get('couponCode')?.value;
-    if (couponCode) {
-      const result = this.salesService.applyCoupon(couponCode);
+    if (!couponCode) {
+      return;
+    }
+
+    const codeUpper = couponCode.toUpperCase().trim();
+
+    if (codeUpper === 'COMPRA1') {
+      const result = this.salesService.setLocalCheckoutCoupon(couponCode);
       if (result.success) {
         this.updateCartSummary();
         this.couponForm.reset();
         this.couponError = '';
+        alert('Cupom COMPRA1 será aplicado no final do checkout. O desconto será calculado com base no valor total do pedido.');
       } else {
         this.couponError = result.error || 'Erro ao aplicar cupom';
       }
+      return;
     }
+
+    this.salesService.applyCoupon(couponCode).subscribe({
+      next: (result) => {
+        if (result.success) {
+          this.updateCartSummary();
+          this.couponForm.reset();
+          this.couponError = '';
+        } else {
+          this.couponError = result.error || 'Erro ao aplicar cupom';
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao aplicar cupom:', err);
+        this.couponError = err?.error?.message || 'Erro ao aplicar cupom. Tente novamente.';
+      }
+    });
   }
 
   removeCoupon(couponId: string): void {

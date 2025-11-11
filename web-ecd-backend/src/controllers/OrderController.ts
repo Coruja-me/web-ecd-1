@@ -4,19 +4,21 @@ import { sequelize } from '../config/database';
 import { Order } from '../models/Order';
 import { OrderItem } from '../models/OrderItem';
 import { Product } from '../models/Product';
+import { ExchangeCoupon } from '../models/ExchangeCoupon';
 
 export const OrderController = {
   async getAll(req: Request, res: Response) {
     try {
       const { clientId } = req.query;
-      const where: any = {
-        // Excluir pedidos cancelados (que foram "excluídos" pelo admin)
-        status: { [Op.ne]: 'CANCELADO' }
-      };
+      const where: any = {};
       
-      // Se for cliente, filtrar apenas seus pedidos
+      // Se for cliente, filtrar apenas seus pedidos e excluir CANCELADO (mas incluir DEVOLVIDO que será exibido como CANCELADO)
       if (clientId) {
         where.clientId = clientId;
+        // Clientes não veem pedidos cancelados manualmente, mas veem devolvidos (como cancelados)
+        where.status = { [Op.ne]: 'CANCELADO' };
+      } else {
+        // Admin vê todos os pedidos, incluindo DEVOLVIDO e CANCELADO
       }
 
       const orders = await Order.findAll({
@@ -63,7 +65,9 @@ export const OrderController = {
 
   async create(req: Request, res: Response) {
     try {
-      const { clientId, items, total, desconto, cupom, paymentStatus } = req.body;
+      const { clientId, items, desconto, cupom, paymentStatus } = req.body;
+      // Não desestruturar total como const, pois pode precisar ser reatribuído para cupons de troca
+      let total = req.body.total || 0;
 
       if (!clientId || !items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ message: 'Dados do pedido inválidos' });
@@ -82,14 +86,53 @@ export const OrderController = {
           }
         }
 
+        // Validar cupom de troca se fornecido
+        let exchangeCoupon = null;
+        if (cupom) {
+          // Se o cupom começa com TROCA, é um cupom de troca do backend
+          if (cupom.toUpperCase().startsWith('TROCA')) {
+            exchangeCoupon = await ExchangeCoupon.findOne({
+              where: { code: cupom.toUpperCase() },
+            });
+            
+            if (!exchangeCoupon) {
+              throw new Error('Cupom de troca não encontrado');
+            }
+            
+            if (exchangeCoupon.used) {
+              throw new Error('Cupom de troca já foi utilizado');
+            }
+            
+            if (exchangeCoupon.clientId !== Number(clientId)) {
+              throw new Error('Cupom de troca não pertence a este cliente');
+            }
+            
+            // Marcar cupom como usado
+            exchangeCoupon.used = true;
+            await exchangeCoupon.save({ transaction: t });
+          }
+          // CUPOMTROCA (sistema antigo) é validado no frontend via localStorage
+        }
+
+        // Calcular desconto se for cupom de troca (apenas para cupons TROCA)
+        let descontoFinal = desconto || 0;
+        if (exchangeCoupon && exchangeCoupon.value) {
+          const couponValue = Number(exchangeCoupon.value);
+          descontoFinal = Math.min(couponValue, total); // Não pode ser maior que o total
+          // Para cupom de troca, recalcular o total
+          total = total - descontoFinal;
+        }
+        // Para outros cupons (como COMPRA1), o frontend já envia total e desconto corretos
+        // Não recalcular para evitar aplicar desconto duas vezes
+
         // Criar pedido
         const newOrder = await Order.create(
           {
             clientId,
-            total,
-            desconto: desconto || 0,
+            total: total, // Usar o total calculado (já com desconto aplicado para cupons de troca)
+            desconto: descontoFinal,
             cupom: cupom || null,
-            status: 'EM ABERTO',
+            status: 'EM PROCESSAMENTO',
             paymentStatus: paymentStatus || 'PENDENTE',
           },
           { transaction: t }
@@ -150,7 +193,19 @@ export const OrderController = {
       if (paymentStatus) order.paymentStatus = paymentStatus;
 
       await order.save();
-      res.json(order);
+
+      // Retornar pedido completo com itens
+      const orderWithItems = await Order.findByPk(order.id, {
+        include: [
+          {
+            model: OrderItem,
+            as: 'items',
+            attributes: ['id', 'productId', 'titulo', 'quantidade', 'valorUnitario', 'subtotal'],
+          },
+        ],
+      });
+
+      res.json(orderWithItems);
     } catch (error) {
       console.error('Erro ao atualizar status do pedido:', error);
       res.status(500).json({ message: 'Erro ao atualizar status do pedido', error });

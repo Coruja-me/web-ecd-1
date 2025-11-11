@@ -7,7 +7,6 @@
   </header>
 
   <form [formGroup]="form" class="request-form">
-    <!-- Motivo principal -->
     <section class="form-section">
       <h3 class="section-title">
         {{ type === 'exchange' ? 'Motivo da Troca' : 'Motivo da Devolução' }}
@@ -25,7 +24,6 @@
       </div>
     </section>
 
-    <!-- Observações opcionais -->
     <section class="form-section">
       <h3 class="section-title">Observações Adicionais (Opcional)</h3>
       <div class="field">
@@ -37,7 +35,6 @@
       </div>
     </section>
 
-    <!-- Seleção de itens -->
     <section class="form-section">
       <h3 class="section-title">
         Itens para {{ type === 'exchange' ? 'Troca' : 'Devolução' }}
@@ -90,7 +87,6 @@
       </div>
     </section>
 
-    <!-- Ações -->
     <div class="actions">
       <button type="button" class="btn ghost" (click)="cancel()" [disabled]="isLoading">
         Cancelar

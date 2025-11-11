@@ -6,6 +6,11 @@ export interface Exchange {
   motivo: string;
   observacoes?: string;
   couponGenerated?: string | null;
+  generatedCoupon?: {
+    code: string;
+    value: number;
+    used: boolean;
+  };
   items: ExchangeItem[];
   order?: {
     id: number;
@@ -37,6 +42,7 @@ export type ExchangeStatus =
   | 'PENDENTE'
   | 'APROVADA'
   | 'NEGADA'
+  | 'TROCA EM ANDAMENTO'
   | 'PROCESSANDO'
   | 'CONCLUIDA'
   | 'CANCELADA';

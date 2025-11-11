@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
 import { 
   CartItem, 
   CartSummary, 
@@ -16,6 +18,7 @@ import { CouponService } from './coupon.service';
 import { PaymentService } from './payment.service';
 import { DeliveryService } from './delivery.service';
 import { StockService } from '../stock/stock.service';
+import { ExchangeCouponService } from './exchange-coupon.service';
 
 @Injectable({ providedIn: 'root' })
 export class SalesService {
@@ -27,6 +30,7 @@ export class SalesService {
 
   private currentClientId: number | null = null;
   private appliedCoupons: Coupon[] = [];
+  private localCheckoutCoupon: Coupon | null = null;
   private selectedAddress: DeliveryAddress | null = null;
   private paymentMethods: PaymentMethod[] = [];
   private shippingValue = 0;
@@ -35,7 +39,9 @@ export class SalesService {
     private couponService: CouponService,
     private paymentService: PaymentService,
     private deliveryService: DeliveryService,
-    private stockService: StockService
+    private stockService: StockService,
+    private http: HttpClient,
+    private exchangeCouponService: ExchangeCouponService
   ) {
     this.loadOrders();
   }
@@ -147,9 +153,11 @@ export class SalesService {
   clearCart(): void {
     this.cartSubject.next([]);
     this.appliedCoupons = [];
+    this.localCheckoutCoupon = null;
     this.selectedAddress = null;
     this.paymentMethods = [];
     this.shippingValue = 0;
+    this.couponService.clearCurrentOrderCoupons();
   }
 
   getCartItems(): CartItem[] {
@@ -162,27 +170,83 @@ export class SalesService {
     return item ? item.quantidade : 0;
   }
 
-  applyCoupon(code: string): { success: boolean; coupon?: Coupon; error?: string } {
+  applyCoupon(code: string): Observable<{ success: boolean; coupon?: Coupon; error?: string }> {
     const cartItems = this.getCartItems();
     if (cartItems.length === 0) {
-      return { success: false, error: 'Carrinho vazio' };
+      return new Observable(observer => {
+        observer.next({ success: false, error: 'Carrinho vazio' });
+        observer.complete();
+      });
     }
 
     const subtotal = this.calculateSubtotal();
+    
+    if (code.toUpperCase().startsWith('TROCA')) {
+      return this.applyExchangeCoupon(code, subtotal);
+    }
+
     const validation = this.couponService.validateCoupon(code, subtotal);
     
     if (!validation.valid) {
-      return { success: false, error: validation.error };
+      return new Observable(observer => {
+        observer.next({ success: false, error: validation.error });
+        observer.complete();
+      });
     }
 
     const coupon = validation.coupon!;
 
     if (this.appliedCoupons.find(c => c.id === coupon.id)) {
-      return { success: false, error: 'Cupom já aplicado' };
+      return new Observable(observer => {
+        observer.next({ success: false, error: 'Cupom já aplicado' });
+        observer.complete();
+      });
     }
 
     this.appliedCoupons.push(coupon);
-    return { success: true, coupon };
+    return new Observable(observer => {
+      observer.next({ success: true, coupon });
+      observer.complete();
+    });
+  }
+
+  private applyExchangeCoupon(code: string, subtotal: number): Observable<{ success: boolean; coupon?: Coupon; error?: string }> {
+    if (!this.currentClientId) {
+      return new Observable(observer => {
+        observer.next({ success: false, error: 'Cliente não selecionado' });
+        observer.complete();
+      });
+    }
+
+    return this.exchangeCouponService.validateCoupon(code, this.currentClientId).pipe(
+      map(validation => {
+        if (!validation || !validation.valid) {
+          return { success: false, error: validation?.error || 'Cupom inválido' };
+        }
+
+        if (!validation.coupon) {
+          return { success: false, error: 'Cupom não encontrado' };
+        }
+
+        const coupon: Coupon = {
+          id: code,
+          code: code.toUpperCase(),
+          type: 'EXCHANGE',
+          value: validation.coupon.value,
+          validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+          usedCount: 0,
+          maxUses: 1,
+          isActive: true
+        };
+
+        if (this.appliedCoupons.find(c => c.id === coupon.id)) {
+          return { success: false, error: 'Cupom já aplicado' };
+        }
+
+        this.appliedCoupons.push(coupon);
+        return { success: true, coupon };
+      })
+    );
   }
 
   removeCoupon(couponId: string): boolean {
@@ -222,7 +286,7 @@ export class SalesService {
       );
       this.shippingValue = shipping.value;
     } catch {
-      this.shippingValue = 15; // Valor padrão
+      this.shippingValue = 15;
     }
   }
 
@@ -266,9 +330,52 @@ export class SalesService {
 
   private calculateDiscount(): number {
     const subtotal = this.calculateSubtotal();
-    return this.appliedCoupons.reduce((totalDiscount, coupon) => {
+    const appliedDiscount = this.appliedCoupons.reduce((totalDiscount, coupon) => {
       return totalDiscount + this.couponService.calculateDiscount(coupon, subtotal);
     }, 0);
+    
+    return appliedDiscount;
+  }
+
+  setLocalCheckoutCoupon(couponCode: string): { success: boolean; error?: string } {
+    if (!couponCode || couponCode.trim() === '') {
+      return { success: false, error: 'Código do cupom não informado' };
+    }
+
+    const codeUpper = couponCode.toUpperCase().trim();
+    
+    if (codeUpper === 'COMPRA1') {
+      const subtotal = this.calculateSubtotal();
+      
+      const coupon = this.couponService.getCouponByCode(codeUpper);
+      if (!coupon || !coupon.isActive) {
+        return { success: false, error: 'Cupom não encontrado ou inativo' };
+      }
+
+      const usedInCurrentOrder = this.couponService.isCouponUsedInCurrentOrder(codeUpper);
+      if (usedInCurrentOrder) {
+        return { success: false, error: 'Este cupom já foi utilizado neste pedido' };
+      }
+
+      this.localCheckoutCoupon = {
+        ...coupon,
+        isLocal: true,
+        type: 'FINAL_CHECKOUT',
+        validUntil: new Date('2099-12-31')
+      };
+
+      return { success: true };
+    }
+
+    return { success: false, error: 'Este cupom não pode ser usado como cupom local' };
+  }
+
+  clearLocalCheckoutCoupon(): void {
+    this.localCheckoutCoupon = null;
+  }
+
+  getLocalCheckoutCoupon(): Coupon | null {
+    return this.localCheckoutCoupon;
   }
 
   async finalizeOrder(): Promise<{ success: boolean; order?: Order; error?: string }> {
@@ -305,7 +412,31 @@ export class SalesService {
         return { success: false, error: paymentResult.error };
       }
 
-      const order = this.createOrder(summary, paymentResult.transactionId!);
+      let finalDiscount = summary.discount;
+      let finalTotal = summary.total;
+      const couponsForOrder = [...this.appliedCoupons];
+
+      if (this.localCheckoutCoupon) {
+        const subtotal = summary.subtotal;
+        const localDiscount = this.couponService.calculateDiscount(this.localCheckoutCoupon, subtotal);
+        finalDiscount = summary.discount + localDiscount;
+        finalTotal = subtotal - finalDiscount + summary.shipping;
+        
+        couponsForOrder.push(this.localCheckoutCoupon);
+        
+        this.couponService.useCoupon(this.localCheckoutCoupon.code);
+        
+        console.log(`[SalesService] Cupom local ${this.localCheckoutCoupon.code} aplicado: R$ ${localDiscount.toFixed(2)}`);
+      }
+
+      const finalSummary: CartSummary = {
+        ...summary,
+        discount: finalDiscount,
+        total: finalTotal,
+        coupons: couponsForOrder
+      };
+
+      const order = this.createOrder(finalSummary, paymentResult.transactionId!);
 
       this.stockService.decrease(
         summary.items.map(item => ({
@@ -314,11 +445,20 @@ export class SalesService {
         }))
       );
 
-      this.appliedCoupons.forEach(coupon => {
-        this.couponService.useCoupon(coupon.code);
-      });
+      for (const coupon of couponsForOrder) {
+        if (coupon.code.toUpperCase().startsWith('TROCA')) {
+          this.couponService.useCoupon(coupon.code);
+        } else if (coupon.code.toUpperCase() === 'CUPOMTROCA') {
+          this.couponService.useCoupon(coupon.code);
+          this.couponService.markExchangeCouponAsUsed();
+        } else {
+          this.couponService.useCoupon(coupon.code);
+        }
+      }
 
       this.clearCart();
+      
+      this.couponService.clearCurrentOrderCoupons();
 
       return { success: true, order };
     } catch (error) {
@@ -338,7 +478,7 @@ export class SalesService {
     const order: Order = {
       id: this.generateOrderId(),
       clientId: summary.clientId!,
-      clientName: 'Cliente', // Seria obtido do serviço de clientes
+      clientName: 'Cliente',
       items: orderItems,
       subtotal: summary.subtotal,
       discount: summary.discount,
@@ -354,7 +494,7 @@ export class SalesService {
       trackingCode: this.generateTrackingCode(),
       history: [{
         id: 1,
-        orderId: 0, // Será atualizado
+        orderId: 0,
         status: 'OPEN',
         paymentStatus: 'APPROVED',
         timestamp: new Date(),

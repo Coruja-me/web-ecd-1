@@ -34,7 +34,6 @@ export class ClientsComponent implements OnInit {
       this.clientsService.clients$.subscribe(list => {
         this.clients = list || [];
         this.clientesFiltrados = [...this.clients];
-        // Se houver filtro ativo, reaplicar
         if (this.filtro) {
           this.pesquisar();
         }
@@ -101,7 +100,6 @@ export class ClientsComponent implements OnInit {
     if (confirm('Excluir este cliente?')) {
       this.clientsService.delete(id).subscribe({
         next: () => {
-          // Recarregar a lista para atualizar a tela
           this.clientsService.refresh();
         },
         error: (err) => {

@@ -39,7 +39,6 @@ export class StockComponent implements OnInit {
     this.reload();
 
     if (this.isReadonly && !this.isAdmin) {
-      // Carregar cliente automaticamente do usuário logado
       const email = localStorage.getItem('userEmail');
       if (email) {
         this.clientsService.getAll().subscribe(list => {
@@ -88,7 +87,6 @@ export class StockComponent implements OnInit {
 
   addToCart(cd: Cd): void {
     if (!this.selectedClientId) {
-      // Se não há cliente selecionado, tentar obter do usuário logado
       const email = localStorage.getItem('userEmail');
       if (email) {
         this.clientsService.getAll().subscribe(list => {

@@ -2,9 +2,7 @@
   <h1 class="checkout-title">Finalizar Pedido</h1>
 
   <div class="checkout-content">
-    <!-- Formulário -->
     <form [formGroup]="form" class="checkout-form">
-      <!-- Seção: Endereço de Entrega -->
       <section class="form-section">
         <h3 class="section-title">
           <span class="section-icon">1</span>
@@ -36,7 +34,6 @@
         </div>
       </section>
 
-      <!-- Seção: Cupom de Desconto -->
       <section class="form-section">
         <h3 class="section-title">
           <span class="section-icon">2</span>
@@ -62,7 +59,6 @@
         </div>
       </section>
 
-      <!-- Seção: Forma de Pagamento -->
       <section class="form-section">
         <h3 class="section-title">
           <span class="section-icon">3</span>
@@ -83,7 +79,6 @@
         </div>
       </section>
 
-      <!-- Ações -->
       <div class="actions">
         <button type="button" class="btn ghost" (click)="cancelar()">Cancelar</button>
         <button type="button" class="btn primary" (click)="confirmar()" [disabled]="form.invalid">
@@ -92,7 +87,6 @@
       </div>
     </form>
 
-    <!-- Resumo do Pedido -->
     <div class="checkout-summary">
       <h3 class="summary-title">Resumo do Pedido</h3>
       <div class="summary-content">

@@ -3,7 +3,6 @@
     <h1>🛒 Carrinho</h1>
   </header>
 
-  <!-- Lista de itens -->
   <div *ngIf="state.items.length; else vazio" class="cart-content">
     <section class="cart-items">
       <h2 class="section-title">Itens no Carrinho</h2>
@@ -45,7 +44,6 @@
       </div>
     </section>
 
-    <!-- Resumo do pedido -->
     <aside class="cart-summary">
       <div class="summary-card">
         <h3 class="summary-title">Resumo do Pedido</h3>
@@ -92,7 +90,6 @@
     </aside>
   </div>
 
-  <!-- Estado vazio -->
   <ng-template #vazio>
     <div class="empty-cart">
       <div class="empty-icon">🛒</div>

@@ -192,27 +192,8 @@ export const ReturnController = {
 
       await returnRequest.save();
 
-      // Se foi aprovada e recebida, atualizar estoque e estornar pagamento se necessário
-      if (status === 'RECEBIDA' || (status === 'CONCLUIDA' && returnRequest.receivedAt)) {
-        await sequelize.transaction(async (t) => {
-          for (const item of returnRequest.items) {
-            const product = await Product.findByPk(item.productId, { transaction: t });
-            if (product) {
-              product.estoque = (product.estoque || 0) + item.quantidade;
-              await product.save({ transaction: t });
-            }
-          }
-
-          // Se concluída, pode atualizar status de pagamento do pedido
-          if (status === 'CONCLUIDA') {
-            const order = await Order.findByPk(returnRequest.orderId, { transaction: t });
-            if (order && order.paymentStatus === 'APROVADO') {
-              // Poderia estornar parcialmente, mas por simplicidade mantemos
-              // A lógica completa seria calcular valor estornado
-            }
-          }
-        });
-      }
+      // NÃO devolver ao estoque aqui - será devolvido quando confirmar recebimento
+      // O estoque só deve ser devolvido quando o produto realmente retornar
 
       res.json(returnRequest);
     } catch (error) {
@@ -240,13 +221,9 @@ export const ReturnController = {
         return res.status(400).json({ message: 'Devolução precisa estar aprovada para confirmar recebimento' });
       }
 
-      returnRequest.status = 'RECEBIDA';
-      returnRequest.receivedAt = new Date();
-
-      await returnRequest.save();
-
-      // Atualizar estoque
+      // Processar devolução em transação
       await sequelize.transaction(async (t) => {
+        // 1. Devolver itens ao estoque
         for (const item of returnRequest.items) {
           const product = await Product.findByPk(item.productId, { transaction: t });
           if (product) {
@@ -254,9 +231,29 @@ export const ReturnController = {
             await product.save({ transaction: t });
           }
         }
+
+        // 2. Marcar devolução como concluída
+        returnRequest.status = 'CONCLUIDA';
+        returnRequest.receivedAt = new Date();
+        await returnRequest.save({ transaction: t });
+
+        // 3. Cancelar o pedido (marcar como DEVOLVIDO - será exibido como CANCELADO para o user)
+        const order = await Order.findByPk(returnRequest.orderId, { transaction: t });
+        if (order) {
+          order.status = 'DEVOLVIDO'; // Status interno para admin
+          await order.save({ transaction: t });
+        }
       });
 
-      res.json(returnRequest);
+      // Buscar devolução atualizada
+      const updatedReturn = await Return.findByPk(returnRequest.id);
+      if (updatedReturn) {
+        (updatedReturn as any).items = await ReturnItem.findAll({
+          where: { returnId: returnRequest.id }
+        });
+      }
+
+      res.json(updatedReturn);
     } catch (error) {
       console.error('Erro ao confirmar recebimento:', error);
       res.status(500).json({ message: 'Erro ao confirmar recebimento', error });

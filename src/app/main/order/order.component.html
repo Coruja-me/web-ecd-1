@@ -12,7 +12,6 @@
     </div>
   </header>
 
-  <!-- Tabela de pedidos -->
   <section class="orders-list" *ngIf="orders.length > 0; else emptyState">
     <table class="orders-table">
       <thead>
@@ -36,7 +35,6 @@
             <span class="status-badge" [class]="getStatusClass(o.status)">
               {{ o.status }}
             </span>
-            <!-- Status para admin: apenas pendentes -->
             <span *ngIf="!isProfileMode && getPendingExchangeStatus(o.id)" 
                   class="status-badge status-pending-exchange">
               ⏳ {{ getPendingExchangeStatus(o.id) }}
@@ -45,7 +43,6 @@
                   class="status-badge status-pending-return">
               ⏳ {{ getPendingReturnStatus(o.id) }}
             </span>
-            <!-- Status para cliente: todas as trocas/devoluções -->
             <span *ngIf="isProfileMode && getClientExchangeStatus(o.id)" 
                   class="status-badge" 
                   [class]="getClientStatusClass(getClientExchangeStatus(o.id)!)">
@@ -74,7 +71,6 @@
                 👁️ Visualizar
               </button>
 
-              <!-- PROCESSANDO: pode marcar pago e cancelar -->
               <button *ngIf="o.status === 'PROCESSANDO' && o.paymentStatus === 'PENDENTE'"
                       class="btn primary btn-sm"
                       (click)="markPaid(o)"
@@ -88,7 +84,6 @@
                 ❌ Cancelar
               </button>
 
-              <!-- APROVADA: pode enviar e cancelar (apenas admin) -->
               <button *ngIf="o.status === 'APROVADA' && o.paymentStatus === 'APROVADO' && !isProfileMode"
                       class="btn primary btn-sm"
                       (click)="send(o)"
@@ -102,7 +97,6 @@
                 ❌ Cancelar
               </button>
 
-              <!-- TRANSPORTE: pode confirmar entrega -->
               <button *ngIf="o.status === 'TRANSPORTE'"
                       class="btn primary btn-sm"
                       (click)="deliver(o)"
@@ -123,7 +117,6 @@
     </table>
   </section>
 
-  <!-- Estado vazio -->
   <ng-template #emptyState>
     <div class="empty-orders">
       <div class="empty-icon">📋</div>

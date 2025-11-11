@@ -3,7 +3,6 @@
 
 <form [formGroup]="clientForm" (ngSubmit)="onSubmit()" novalidate class="unified-form">
 
-  <!-- SEÇÃO 1: Dados do Cliente -->
   <section class="form-section">
     <h3 class="section-title">
       <span class="section-icon">1</span>
@@ -68,7 +67,6 @@
 
   </section>
 
-  <!-- SEÇÃO 2: Endereços -->
   <section class="form-section">
     <h3 class="section-title">
       <span class="section-icon">2</span>
@@ -168,7 +166,6 @@
     </div>
   </section>
 
-  <!-- SEÇÃO 3: Cartões -->
   <section class="form-section">
     <h3 class="section-title">
       <span class="section-icon">3</span>
@@ -228,7 +225,6 @@
         </div>
       </div>
       
-      <!-- Mensagem quando não há cartões (fallback, raramente acontecerá) -->
       <div *ngIf="cartoes.length === 0" class="empty-state">
         <p>Nenhum cartão cadastrado.</p>
         <button type="button" class="btn-add" (click)="addCartao()">
@@ -238,7 +234,6 @@
     </div>
   </section>
 
-  <!-- Ações -->
   <div class="actions">
     <button type="button" class="btn ghost" (click)="cancel()">Cancelar</button>
     <button type="submit" class="btn primary" [disabled]="clientForm.invalid">

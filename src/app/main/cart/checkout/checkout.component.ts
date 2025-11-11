@@ -30,13 +30,11 @@ export class CheckoutComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Verificar se voltou do perfil após adicionar cartão
     const checkoutReturn = sessionStorage.getItem('checkout_return');
     if (checkoutReturn) {
       try {
         const returnData = JSON.parse(checkoutReturn);
         sessionStorage.removeItem('checkout_return');
-        // Garantir que o cliente está selecionado
         if (returnData.clientId) {
           this.cart.setClient(returnData.clientId);
         }
@@ -65,7 +63,6 @@ export class CheckoutComponent implements OnInit {
 
     this.state = this.cart.get();
 
-    // Recarregar cartões após um delay para garantir que os serviços foram atualizados
     setTimeout(() => {
       this.loadClientCards();
     }, 300);
@@ -136,7 +133,19 @@ loadClientCards(): void {
       return;
     }
 
-    this.state = { ...this.cart.applyCoupon(code) };
+    this.cart.applyCoupon(code).subscribe({
+      next: (result) => {
+        if (result.success) {
+          this.state = { ...this.cart.get() };
+        } else {
+          alert(result.error || 'Erro ao aplicar cupom');
+        }
+      },
+      error: (err) => {
+        console.error('Erro ao aplicar cupom:', err);
+        alert('Erro ao aplicar cupom. Tente novamente.');
+      }
+    });
   }
 
   calcFrete(): void {
@@ -223,23 +232,19 @@ loadClientCards(): void {
     if (cardId === 'NEW_CARD') {
       const clientId = this.state.clientId;
       if (clientId) {
-        // Remover validação temporariamente para permitir redirecionamento
         this.form.get('cardId')?.clearValidators();
         this.form.get('cardId')?.updateValueAndValidity();
         
-        // Salvar estado do checkout no sessionStorage
         sessionStorage.setItem('checkout_return', JSON.stringify({
           clientId: clientId,
           step: 3
         }));
-        // Redirecionar para edição do perfil do cliente
         this.router.navigate(['/app/profile/edit', clientId], { queryParams: { returnToCheckout: true } });
       } else {
         alert('Cliente não identificado. Por favor, faça login novamente.');
         this.form.get('cardId')?.setValue(null);
       }
     } else {
-      // Restaurar validação quando um cartão válido é selecionado
       this.form.get('cardId')?.setValidators([Validators.required]);
       this.form.get('cardId')?.updateValueAndValidity();
     }
