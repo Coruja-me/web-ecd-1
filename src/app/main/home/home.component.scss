@@ -92,48 +92,65 @@
 .info-section {
   margin-top: 3rem;
 
-  .section-title {
-    font-size: 1.75rem;
-    font-weight: 600;
-    color: #1a202c;
-    margin-bottom: 1.5rem;
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .stat-card {
+  .sales-yesterday-card {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border-radius: 16px;
     padding: 2rem;
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    color: white;
-    transition: transform 0.3s ease;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    max-width: 500px;
+    margin: 0 auto;
 
     &:hover {
       transform: translateY(-4px);
       box-shadow: 0 12px 32px rgba(102, 126, 234, 0.3);
     }
 
-    .stat-icon {
-      font-size: 3rem;
+    &:active {
+      transform: translateY(-2px);
     }
 
-    .stat-info {
-      h4 {
-        font-size: 0.9rem;
+    .card-content {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      color: white;
+
+      .card-icon {
+        font-size: 3.5rem;
         opacity: 0.9;
-        margin-bottom: 0.5rem;
       }
 
-      .stat-value {
-        font-size: 2rem;
-        font-weight: 700;
+      .card-text {
+        flex: 1;
+
+        h3 {
+          font-size: 1.1rem;
+          font-weight: 600;
+          margin: 0 0 0.5rem 0;
+          opacity: 0.95;
+        }
+
+        .sales-value {
+          font-size: 2.5rem;
+          font-weight: 700;
+          margin: 0.5rem 0;
+          line-height: 1.2;
+
+          &.loading {
+            font-size: 1.2rem;
+            opacity: 0.8;
+          }
+        }
+
+        .card-link {
+          display: inline-block;
+          font-size: 0.9rem;
+          opacity: 0.9;
+          margin-top: 0.5rem;
+          text-decoration: underline;
+          text-underline-offset: 4px;
+        }
       }
     }
   }

@@ -113,19 +113,44 @@ export class OrderService {
   }
 
   private mapBackendToOrder(backend: BackendOrder): Order {
+    console.log('mapBackendToOrder - backend:', backend);
+    console.log('mapBackendToOrder - backend.items:', backend.items);
+    
+    const mappedItems = (backend.items || []).map(item => {
+      console.log('mapBackendToOrder - mapping item:', item);
+      console.log('mapBackendToOrder - item.productId:', item.productId);
+      console.log('mapBackendToOrder - item.titulo:', item.titulo);
+      console.log('mapBackendToOrder - item.quantidade:', item.quantidade);
+      console.log('mapBackendToOrder - item.valorUnitario:', item.valorUnitario);
+      console.log('mapBackendToOrder - item.subtotal:', item.subtotal);
+      
+      // Converter valores numéricos corretamente (podem vir como string do Sequelize DECIMAL)
+      const valorUnitario = typeof item.valorUnitario === 'string' 
+        ? parseFloat(item.valorUnitario) 
+        : Number(item.valorUnitario) || 0;
+      const subtotal = typeof item.subtotal === 'string' 
+        ? parseFloat(item.subtotal) 
+        : Number(item.subtotal) || 0;
+      const quantidade = Number(item.quantidade) || 0;
+      
+      return {
+        id: item.id, // ID do OrderItem
+        cdId: item.productId,
+        productId: item.productId,
+        titulo: item.titulo || '',
+        quantidade: quantidade,
+        valorUnitario: valorUnitario,
+        subtotal: subtotal,
+      };
+    });
+    
+    console.log('mapBackendToOrder - mappedItems:', mappedItems);
+    
     return {
       id: backend.id,
       clientId: backend.clientId,
       clientName: undefined, // Backend não retorna clientName
-      items: (backend.items || []).map(item => ({
-        id: item.id, // ID do OrderItem
-        cdId: item.productId,
-        productId: item.productId,
-        titulo: item.titulo,
-        quantidade: item.quantidade,
-        valorUnitario: Number(item.valorUnitario),
-        subtotal: Number(item.subtotal),
-      })),
+      items: mappedItems,
       total: Number(backend.total),
       desconto: Number(backend.desconto || 0),
       cupom: backend.cupom,
@@ -160,7 +185,12 @@ export class OrderService {
 
   getById(id: number): Observable<Order | undefined> {
     return this.http.get<BackendOrder>(`${this.API_URL}/${id}`).pipe(
-      map(order => this.mapBackendToOrder(order)),
+      map(backendOrder => {
+        console.log('OrderService.getById - backendOrder:', backendOrder);
+        const order = this.mapBackendToOrder(backendOrder);
+        console.log('OrderService.getById - mapped order:', order);
+        return order;
+      }),
       catchError(err => {
         console.error('Erro ao buscar pedido:', err);
         return of(undefined);

@@ -10,10 +10,13 @@ export class Product extends Model {
   public artista!: string;
   public ano!: number;
   public categoria!: string;
+  public codigoCatalogo?: string;
   public estoque!: number;
   public valorCusto!: number;
   public valorVenda!: number;
   public ativo!: boolean;
+  public motivoInativacao?: string;
+  public motivoAtivacao?: string;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
 }
@@ -41,6 +44,11 @@ Product.init(
       type: DataTypes.STRING(50),
       allowNull: false,
     },
+    codigoCatalogo: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      unique: true,
+    },
     estoque: {
       type: DataTypes.INTEGER.UNSIGNED,
       allowNull: false,
@@ -58,6 +66,14 @@ Product.init(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,
+    },
+    motivoInativacao: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    motivoAtivacao: {
+      type: DataTypes.TEXT,
+      allowNull: true,
     },
     createdAt: {
       type: DataTypes.DATE,

@@ -37,11 +37,20 @@ export const ProductController = {
 
   async create(req: Request, res: Response) {
     try {
-      const product = await Product.create(req.body);
+      const productData: any = { ...req.body };
+      
+      // Se codigoCatalogo não foi fornecido, gerar automaticamente
+      if (!productData.codigoCatalogo) {
+        const count = await Product.count();
+        productData.codigoCatalogo = `CD-${Date.now()}-${count + 1}`;
+      }
+      
+      const product = await Product.create(productData);
       res.status(201).json(product);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao criar produto:', error);
-      res.status(500).json({ message: 'Erro ao criar produto', error });
+      const errorMessage = error.errors?.[0]?.message || error.message || 'Erro ao criar produto';
+      res.status(500).json({ message: errorMessage, error });
     }
   },
 
@@ -51,7 +60,19 @@ export const ProductController = {
       if (!product) {
         return res.status(404).json({ message: 'Produto não encontrado' });
       }
-      await product.update(req.body);
+      const updateData: any = { ...req.body };
+      
+      // Se está ativando o produto, registrar motivo de ativação
+      if (updateData.ativo === true && product.ativo === false) {
+        updateData.motivoAtivacao = updateData.motivoAtivacao || null;
+      }
+      
+      // Se está inativando o produto, registrar motivo de inativação
+      if (updateData.ativo === false && product.ativo === true) {
+        updateData.motivoInativacao = updateData.motivoInativacao || null;
+      }
+      
+      await product.update(updateData);
       res.json(product);
     } catch (error) {
       console.error('Erro ao atualizar produto:', error);
@@ -65,8 +86,9 @@ export const ProductController = {
       if (!product) {
         return res.status(404).json({ message: 'Produto não encontrado' });
       }
+      const { motivoInativacao } = req.body;
       // Soft delete - apenas marca como inativo
-      await product.update({ ativo: false });
+      await product.update({ ativo: false, motivoInativacao: motivoInativacao || null });
       res.json({ message: 'Produto excluído com sucesso' });
     } catch (error) {
       console.error('Erro ao excluir produto:', error);
@@ -87,6 +109,12 @@ export const ProductController = {
       
       if (operation === 'decrease') {
         product.estoque = Math.max(0, currentStock - qty);
+        
+        // Inativar automaticamente se estoque chegou a 0
+        if (product.estoque === 0 && product.ativo) {
+          product.ativo = false;
+          product.motivoInativacao = 'FORA DE MERCADO - Estoque zerado automaticamente';
+        }
       } else if (operation === 'increase') {
         product.estoque = currentStock + qty;
       }

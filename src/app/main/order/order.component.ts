@@ -276,6 +276,7 @@ export class OrderComponent implements OnInit {
       'EM ABERTO': 'status-em-aberto',
       'PROCESSANDO': 'status-processando',
       'APROVADA': 'status-aprovada',
+      'REPROVADA': 'status-reprovada',
       'TRANSPORTE': 'status-transporte',
       'ENTREGUE': 'status-entregue',
       'CANCELADO': 'status-cancelado'

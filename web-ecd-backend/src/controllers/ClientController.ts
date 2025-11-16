@@ -50,10 +50,37 @@ export const ClientController = {
       if (!client) {
         return res.status(404).json({ message: 'Cliente não encontrado' });
       }
-      await client.update(req.body);
+      const updateData: any = { ...req.body };
+      
+      // Se senha foi fornecida, fazer hash
+      if (updateData.senha) {
+        updateData.senha = await bcrypt.hash(updateData.senha, 10);
+      }
+      
+      await client.update(updateData);
       res.json(client);
     } catch (error) {
       res.status(500).json({ message: 'Erro ao atualizar cliente', error });
+    }
+  },
+
+  async updatePassword(req: Request, res: Response) {
+    try {
+      const { senha } = req.body;
+      if (!senha) {
+        return res.status(400).json({ message: 'Senha é obrigatória' });
+      }
+      
+      const client = await User.findOne({ where: { id: req.params.id, role: 'CLIENT' } });
+      if (!client) {
+        return res.status(404).json({ message: 'Cliente não encontrado' });
+      }
+      
+      const senhaHash = await bcrypt.hash(senha, 10);
+      await client.update({ senha: senhaHash });
+      res.json({ message: 'Senha alterada com sucesso' });
+    } catch (error) {
+      res.status(500).json({ message: 'Erro ao alterar senha', error });
     }
   },
 

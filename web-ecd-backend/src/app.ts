@@ -8,6 +8,7 @@ import exchangesRoutes from "./routes/exchanges.routes";
 import exchangeCouponsRoutes from "./routes/exchange-coupons.routes";
 import returnsRoutes from "./routes/returns.routes";
 import cartRoutes from "./routes/cart.routes";
+import analysisRoutes from "./routes/analysis.routes";
 import { ClientController } from './controllers/ClientController';
 import { sequelize } from './config/database';
 import { User } from './models/User'; // 👈 importante importar para que o Sequelize crie a tabela
@@ -30,6 +31,11 @@ Order.hasMany(OrderItem, {
 OrderItem.belongsTo(Order, {
   foreignKey: 'orderId',
   as: 'order',
+});
+
+OrderItem.belongsTo(Product, {
+  foreignKey: 'productId',
+  as: 'product',
 });
 
 // Relacionamentos para Exchange
@@ -88,6 +94,7 @@ app.use("/api/exchanges", exchangesRoutes);
 app.use("/api/exchange-coupons", exchangeCouponsRoutes);
 app.use("/api/returns", returnsRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/analysis", analysisRoutes);
 
 // === Teste rápido de API ===
 app.get('/', (req, res) => {
@@ -113,6 +120,10 @@ app.listen(PORT, () => {
     .sync({ alter: false }) // false para não recriar índices existentes
     .then(() => {
       console.log('✅ Banco sincronizado com sucesso');
+      
+      // Iniciar job de inativação automática de produtos
+      const { ProductAutoInactivationJob } = require('./jobs/productAutoInactivationJob');
+      ProductAutoInactivationJob.start();
     })
     .catch((err) => {
       if (err.code === 'ER_TOO_MANY_KEYS') {

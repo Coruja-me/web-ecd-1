@@ -313,7 +313,7 @@
               <tr *ngFor="let it of items.controls; let i = index" [formGroupName]="i" class="item-row">
                 <td>
                   <div class="item-cd" *ngIf="viewMode">
-                    {{ it.get('titulo')?.value || 'N/A' }}
+                    {{ it.getRawValue()?.['titulo'] || it.get('titulo')?.value || 'N/A' }}
                   </div>
                   <div class="item-cd-select" *ngIf="!viewMode">
                     <select formControlName="cdId">
@@ -327,22 +327,22 @@
                 </td>
                 <td>
                   <input *ngIf="!viewMode" type="text" formControlName="titulo" />
-                  <span *ngIf="viewMode" class="view-value">{{ it.get('titulo')?.value }}</span>
+                  <span *ngIf="viewMode" class="view-value">{{ it.getRawValue()?.['titulo'] || it.get('titulo')?.value || '' }}</span>
                 </td>
                 <td>
                   <input *ngIf="!viewMode" type="number" min="1" formControlName="quantidade"/>
-                  <span *ngIf="viewMode" class="view-value">{{ it.get('quantidade')?.value }}</span>
+                  <span *ngIf="viewMode" class="view-value">{{ it.getRawValue()?.['quantidade'] ?? it.get('quantidade')?.value ?? 0 }}</span>
                   <div *ngIf="!viewMode && it.get('quantidade')?.hasError('estoqueInsuficiente')" class="error-message">
                     Estoque insuficiente para este item.
                   </div>
                 </td>
                 <td>
                   <input *ngIf="!viewMode" type="number" step="0.01" formControlName="valorUnitario" />
-                  <span *ngIf="viewMode" class="view-value">R$ {{ it.get('valorUnitario')?.value | number:'1.2-2' }}</span>
+                  <span *ngIf="viewMode" class="view-value">R$ {{ (it.getRawValue()?.['valorUnitario'] ?? it.get('valorUnitario')?.value ?? 0) | number:'1.2-2' }}</span>
                 </td>
                 <td>
                   <input *ngIf="!viewMode" type="number" formControlName="subtotal" />
-                  <span *ngIf="viewMode" class="view-value total">R$ {{ it.get('subtotal')?.value | number:'1.2-2' }}</span>
+                  <span *ngIf="viewMode" class="view-value total">R$ {{ (it.getRawValue()?.['subtotal'] ?? it.get('subtotal')?.value ?? 0) | number:'1.2-2' }}</span>
                 </td>
                 <td *ngIf="!viewMode" class="item-actions">
                   <button type="button" class="btn-remove" (click)="removeItem(i)">Remover</button>

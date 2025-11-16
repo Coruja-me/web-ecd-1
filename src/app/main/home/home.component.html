@@ -58,27 +58,14 @@
   </div>
 
   <div class="info-section" *ngIf="userRole === 'ADMIN'">
-    <h2 class="section-title">📊 Estatísticas Rápidas</h2>
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">👥</div>
-        <div class="stat-info">
-          <h4>Clientes</h4>
-          <p class="stat-value">{{ totalClientes || 0 }}</p>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">📦</div>
-        <div class="stat-info">
-          <h4>Produtos</h4>
-          <p class="stat-value">{{ totalProdutos || 0 }}</p>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">📋</div>
-        <div class="stat-info">
-          <h4>Pedidos</h4>
-          <p class="stat-value">{{ totalPedidos || 0 }}</p>
+    <div class="sales-yesterday-card" routerLink="/app/analysis">
+      <div class="card-content">
+        <div class="card-icon">📊</div>
+        <div class="card-text">
+          <h3>Vendas de Ontem</h3>
+          <p class="sales-value" *ngIf="!loadingVendas">{{ formatCurrency(vendasOntem) }}</p>
+          <p class="sales-value loading" *ngIf="loadingVendas">Carregando...</p>
+          <span class="card-link">Ver análise completa →</span>
         </div>
       </div>
     </div>

@@ -48,7 +48,7 @@ export class ClientsFormComponent implements OnInit {
         numero: ['', [Validators.required, Validators.minLength(8)]],
       }),
       email: ['', [Validators.required, Validators.email]],
-      senha: ['', [Validators.required, Validators.minLength(6)]],
+      senha: ['', [Validators.required, Validators.minLength(6), this.passwordStrengthValidator]],
       ativo: [true],
 
       enderecoResidencial: this.fb.group({
@@ -68,10 +68,12 @@ export class ClientsFormComponent implements OnInit {
 
     this.id = Number(this.route.snapshot.paramMap.get('id'));
 
-    if (!this.id) {
+    // Se estiver na rota de registro, adicionar cartão automaticamente
+    const isRegisterRoute = this.router.url.includes('/register');
+    if (!this.id && isRegisterRoute) {
       this.addCartao();
     }
-    
+
     if (this.id) {
       this.clientService.getById(this.id).subscribe((cliente: any) => {
         if (!cliente) return;
@@ -132,17 +134,43 @@ export class ClientsFormComponent implements OnInit {
             this.cartoes.push(this.fb.group({
               numero: [c.numero, Validators.required],
               nomeImpresso: [c.nomeImpresso, Validators.required],
-              bandeira: [c.bandeira, Validators.required],
+              bandeira: [c.bandeira, [Validators.required, this.bandeiraValidator]],
               codigoSeguranca: [c.codigoSeguranca, Validators.required],
               preferencial: [!!c.preferencial]
             }))
           );
         } else {
-
           this.addCartao();
         }
       });
     }
+  }
+
+  passwordStrengthValidator = (control: any) => {
+    if (!control.value) {
+      return null;
+    }
+    const password = control.value;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+    
+    if (password.length >= 6 && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar) {
+      return null;
+    }
+    return { passwordWeak: true };
+  }
+
+  bandeiraValidator = (control: any) => {
+    if (!control.value) {
+      return null;
+    }
+    const bandeirasPermitidas = ['Visa', 'MasterCard', 'Elo', 'American Express', 'Hipercard'];
+    if (bandeirasPermitidas.includes(control.value)) {
+      return null;
+    }
+    return { bandeiraInvalida: true };
   }
 
   private parseJson(value: any): any {

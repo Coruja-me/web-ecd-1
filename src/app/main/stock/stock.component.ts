@@ -55,15 +55,29 @@ export class StockComponent implements OnInit {
     }
   }
   private reload(): void {
-    this.stockService.getAll().subscribe({
-      next: (cds) => {
-        this.cds = cds;
-      },
-      error: (err) => {
-        console.error('Erro ao carregar produtos:', err);
-        this.cds = [];
-      }
-    });
+    // Se for admin e estiver na view de estoque (não readonly), buscar todos os produtos
+    if (this.isAdmin && !this.isReadonly) {
+      this.stockService.getAllAdmin().subscribe({
+        next: (cds) => {
+          this.cds = cds;
+        },
+        error: (err) => {
+          console.error('Erro ao carregar produtos:', err);
+          this.cds = [];
+        }
+      });
+    } else {
+      // Cliente ou admin na view readonly: buscar apenas produtos ativos
+      this.stockService.getAll().subscribe({
+        next: (cds) => {
+          this.cds = cds;
+        },
+        error: (err) => {
+          console.error('Erro ao carregar produtos:', err);
+          this.cds = [];
+        }
+      });
+    }
   }
 
   redirectForm(): void { this.router.navigate(['/app/stock/form']); }

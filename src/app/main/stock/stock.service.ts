@@ -52,6 +52,29 @@ export class StockService {
     );
   }
 
+  getAllAdmin(): Observable<Cd[]> {
+    return this.http.get<Cd[]>(`${this.apiUrl}/admin`).pipe(
+      map(products => products.map(p => ({
+        id: p.id,
+        titulo: p.titulo,
+        artista: p.artista,
+        ano: p.ano,
+        categoria: p.categoria,
+        estoque: p.estoque,
+        valorCusto: p.valorCusto,
+        valorVenda: p.valorVenda,
+        ativo: p.ativo
+      }))),
+      tap(products => {
+        this.cdsCache = products;
+      }),
+      catchError(err => {
+        console.error('Erro ao buscar produtos da API:', err);
+        return of(this.cdsCache);
+      })
+    );
+  }
+
   getById(id: number): Observable<Cd | undefined> {
     return this.http.get<Cd>(`${this.apiUrl}/${id}`).pipe(
       map(product => ({

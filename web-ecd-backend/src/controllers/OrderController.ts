@@ -12,13 +12,13 @@ export const OrderController = {
       const { clientId } = req.query;
       const where: any = {};
       
-      // Se for cliente, filtrar apenas seus pedidos e excluir CANCELADO (mas incluir DEVOLVIDO que será exibido como CANCELADO)
+      // Se for cliente, filtrar apenas seus pedidos e excluir CANCELADO (mas incluir REPROVADA e DEVOLVIDO)
       if (clientId) {
         where.clientId = clientId;
-        // Clientes não veem pedidos cancelados manualmente, mas veem devolvidos (como cancelados)
+        // Clientes não veem pedidos cancelados manualmente, mas veem recusados (REPROVADA) e devolvidos (DEVOLVIDO)
         where.status = { [Op.ne]: 'CANCELADO' };
       } else {
-        // Admin vê todos os pedidos, incluindo DEVOLVIDO e CANCELADO
+        // Admin vê todos os pedidos, incluindo DEVOLVIDO, REPROVADA e CANCELADO
       }
 
       const orders = await Order.findAll({
@@ -56,7 +56,11 @@ export const OrderController = {
         return res.status(404).json({ message: 'Pedido não encontrado' });
       }
 
-      res.json(order);
+      const orderData = order.toJSON();
+      console.log('OrderController.getById - order:', JSON.stringify(orderData, null, 2));
+      console.log('OrderController.getById - items:', orderData.items);
+
+      res.json(orderData);
     } catch (error) {
       console.error('Erro ao buscar pedido:', error);
       res.status(500).json({ message: 'Erro ao buscar pedido', error });
@@ -156,6 +160,13 @@ export const OrderController = {
           const product = await Product.findByPk(item.productId || item.cdId, { transaction: t });
           if (product) {
             product.estoque = Math.max(0, product.estoque - item.quantidade);
+            
+            // Inativar automaticamente se estoque chegou a 0
+            if (product.estoque === 0 && product.ativo) {
+              product.ativo = false;
+              product.motivoInativacao = 'FORA DE MERCADO - Estoque zerado automaticamente';
+            }
+            
             await product.save({ transaction: t });
           }
         }
@@ -183,16 +194,55 @@ export const OrderController = {
   async updateStatus(req: Request, res: Response) {
     try {
       const { status, paymentStatus } = req.body;
-      const order = await Order.findByPk(req.params.id);
+      const order = await Order.findByPk(req.params.id, {
+        include: [
+          {
+            model: OrderItem,
+            as: 'items',
+            attributes: ['id', 'productId', 'titulo', 'quantidade', 'valorUnitario', 'subtotal'],
+          },
+        ],
+      });
       
       if (!order) {
         return res.status(404).json({ message: 'Pedido não encontrado' });
       }
 
+      const previousStatus = order.status;
+      // Status finais onde não devemos retornar estoque (já foi entregue ou devolvido)
+      const finalStatuses = ['ENTREGUE', 'DEVOLVIDO'];
+      // O estoque é baixado na criação do pedido, então devemos retornar se for recusado/cancelado
+      // exceto se já estava em um status final
+      const shouldReturnStock = (status === 'REPROVADA' || status === 'CANCELADO') && 
+                                !finalStatuses.includes(previousStatus);
+
       if (status) order.status = status;
       if (paymentStatus) order.paymentStatus = paymentStatus;
 
       await order.save();
+
+      // Se o pedido foi recusado ou cancelado e tinha estoque baixado, retornar ao estoque
+      if (shouldReturnStock && order.items && order.items.length > 0) {
+        for (const item of order.items) {
+          try {
+            const product = await Product.findByPk(item.productId);
+            if (product) {
+              product.estoque = Number(product.estoque) + Number(item.quantidade);
+              
+              // Se o produto estava inativo e agora tem estoque, reativar
+              if (!product.ativo && product.estoque > 0) {
+                product.ativo = true;
+                product.motivoAtivacao = 'Reativação automática - Estoque retornado do pedido recusado/cancelado';
+              }
+              
+              await product.save();
+              console.log(`Estoque retornado: Produto ${product.id} (+${item.quantidade})`);
+            }
+          } catch (itemError) {
+            console.error(`Erro ao retornar estoque do item ${item.id}:`, itemError);
+          }
+        }
+      }
 
       // Retornar pedido completo com itens
       const orderWithItems = await Order.findByPk(order.id, {

@@ -258,14 +258,35 @@ export class OrderFormComponent implements OnInit, OnDestroy {
   }
 
   private buildItemGroup(item?: any, isReadonly: boolean = false): FormGroup {
+    // Garantir que cdId seja mapeado corretamente (pode vir como productId do backend)
+    const cdId = item?.cdId ?? item?.productId ?? null;
+    const titulo = item?.titulo ?? '';
+    
+    // Converter valores numéricos corretamente
+    const quantidade = item?.quantidade != null ? Number(item.quantidade) : 1;
+    const valorUnitario = item?.valorUnitario != null 
+      ? (typeof item.valorUnitario === 'string' ? parseFloat(item.valorUnitario) : Number(item.valorUnitario))
+      : 0;
+    const subtotal = item?.subtotal != null 
+      ? (typeof item.subtotal === 'string' ? parseFloat(item.subtotal) : Number(item.subtotal))
+      : 0;
+    
+    console.log('buildItemGroup - item:', item);
+    console.log('buildItemGroup - cdId:', cdId, 'titulo:', titulo, 'quantidade:', quantidade, 'valorUnitario:', valorUnitario, 'subtotal:', subtotal);
 
+    // Em modo readonly, não desabilitar os controles para que os valores sejam acessíveis
     const group = this.fb.group({
-      cdId: [{ value: item?.cdId ?? null, disabled: isReadonly }, isReadonly ? [] : Validators.required],
-      titulo: [{ value: item?.titulo ?? '', disabled: isReadonly || true }],
-      quantidade: [{ value: item?.quantidade ?? 1, disabled: isReadonly }, isReadonly ? [] : [Validators.required, Validators.min(1)]],
-      valorUnitario: [{ value: item?.valorUnitario ?? 0, disabled: isReadonly || true }],
-      subtotal: [{ value: item?.subtotal ?? 0, disabled: isReadonly || true }]
+      cdId: [cdId, isReadonly ? [] : Validators.required],
+      titulo: [titulo],
+      quantidade: [quantidade, isReadonly ? [] : [Validators.required, Validators.min(1)]],
+      valorUnitario: [valorUnitario],
+      subtotal: [subtotal]
     });
+    
+    // Se estiver em modo readonly, desabilitar após definir os valores
+    if (isReadonly) {
+      group.disable({ emitEvent: false });
+    }
 
     group.get('cdId')?.valueChanges.subscribe(id => {
       const cd = this.cds.find(x => x.id === Number(id));
@@ -287,6 +308,10 @@ export class OrderFormComponent implements OnInit, OnDestroy {
   }
 
   private loadFromOrder(order: Order): void {
+    console.log('loadFromOrder - order:', order);
+    console.log('loadFromOrder - order.items:', order.items);
+    console.log('loadFromOrder - order.items length:', order.items?.length);
+    
     this.form.get('clientId')?.setValue(order.clientId);
 
     const clientNameControl = this.form.get('clientName');
@@ -297,8 +322,44 @@ export class OrderFormComponent implements OnInit, OnDestroy {
     if (this.viewMode || true) {
       clientNameControl?.disable({ emitEvent: false });
     }
-    this.items.clear();
-    (order.items ?? []).forEach(it => this.items.push(this.buildItemGroup(it, this.viewMode)));
+    
+    // Limpar items existentes
+    while (this.items.length !== 0) {
+      this.items.removeAt(0);
+    }
+    
+    // Garantir que items seja um array válido
+    const orderItems = order.items ?? [];
+    console.log('loadFromOrder - orderItems:', orderItems);
+    console.log('loadFromOrder - orderItems length:', orderItems.length);
+    
+    if (orderItems.length === 0) {
+      console.warn('loadFromOrder - Nenhum item encontrado no pedido!');
+    }
+    
+    orderItems.forEach((it, index) => {
+      console.log(`loadFromOrder - item ${index}:`, it);
+      console.log(`loadFromOrder - item ${index} - cdId:`, it.cdId, 'productId:', it.productId);
+      console.log(`loadFromOrder - item ${index} - titulo:`, it.titulo);
+      console.log(`loadFromOrder - item ${index} - quantidade:`, it.quantidade);
+      console.log(`loadFromOrder - item ${index} - valorUnitario:`, it.valorUnitario);
+      console.log(`loadFromOrder - item ${index} - subtotal:`, it.subtotal);
+      
+      const itemGroup = this.buildItemGroup(it, this.viewMode);
+      this.items.push(itemGroup);
+      
+      // Verificar se os valores foram definidos corretamente
+      console.log(`loadFromOrder - itemGroup ${index} após criação:`, {
+        cdId: itemGroup.get('cdId')?.value,
+        titulo: itemGroup.get('titulo')?.value,
+        quantidade: itemGroup.get('quantidade')?.value,
+        valorUnitario: itemGroup.get('valorUnitario')?.value,
+        subtotal: itemGroup.get('subtotal')?.value
+      });
+    });
+    
+    console.log('loadFromOrder - Total de items no form:', this.items.length);
+    
     this.form.get('total')?.setValue(order.total ?? 0);
     this.form.get('desconto')?.setValue(order.desconto ?? 0);
     this.form.get('cupom')?.setValue(order.cupom ?? '');

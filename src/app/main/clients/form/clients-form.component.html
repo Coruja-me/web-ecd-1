@@ -56,7 +56,10 @@
 
       <div class="field">
         <label for="senha">Senha</label>
-        <input id="senha" type="password" formControlName="senha" placeholder="Mínimo 6 caracteres" />
+        <input id="senha" type="password" formControlName="senha" placeholder="Mínimo 6 caracteres, com maiúscula, minúscula, número e caractere especial" />
+        <small *ngIf="clientForm.get('senha')?.hasError('passwordWeak') && clientForm.get('senha')?.touched" class="error-message">
+          Senha deve conter: maiúscula, minúscula, número e caractere especial
+        </small>
       </div>
 
       <div class="field switch">
@@ -207,12 +210,16 @@
           <div class="field">
             <label>Bandeira</label>
             <select formControlName="bandeira">
-              <option value="">Selecione...</option>
+              <option value="">Selecione</option>
               <option value="Visa">Visa</option>
               <option value="MasterCard">MasterCard</option>
               <option value="Elo">Elo</option>
               <option value="American Express">American Express</option>
+              <option value="Hipercard">Hipercard</option>
             </select>
+            <small *ngIf="cartao.get('bandeira')?.hasError('bandeiraInvalida') && cartao.get('bandeira')?.touched" class="error-message">
+              Bandeira não permitida
+            </small>
           </div>
           <div class="field">
             <label>Código de segurança</label>

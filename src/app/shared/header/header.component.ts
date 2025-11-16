@@ -24,6 +24,7 @@ export class HeaderComponent implements OnInit {
         { label: 'Clientes', url: '/app/clients' },
         { label: 'Estoque', url: '/app/stock' },
         { label: 'Pedidos', url: '/app/orders' },
+        { label: 'Análise', url: '/app/analysis' },
       ];
     } else if (this.userRole === 'CLIENT') {
 

@@ -63,6 +63,14 @@ const routes: Routes = [
           import('./stock/stock.module').then(m => m.StockModule),
         data: { title: 'Produtos', readonly: true }
       },
+
+      {
+        path: 'analysis',
+        loadChildren: () =>
+          import('./analysis/analysis.module').then(m => m.AnalysisModule),
+        canActivate: [AuthGuard],
+        data: { role: 'ADMIN', title: 'Análise de Vendas' }
+      },
     ],
   },
 ];

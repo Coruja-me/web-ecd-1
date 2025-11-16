@@ -165,6 +165,11 @@
     color: #22c55e;
   }
   
+  &.status-reprovada {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+  }
+  
   &.status-transporte {
     background: rgba(168, 85, 247, 0.2);
     color: #a855f7;
