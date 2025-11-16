@@ -1,15 +1,12 @@
 /// <reference types="cypress" />
 
-// Comando: garantir que a API está pronta
 Cypress.Commands.add('ensureApiReady', () => {
   const api = Cypress.env('apiUrl') || 'http://localhost:3000/api';
-  // Tenta endpoint de produtos (com retry do Cypress)
   cy.request({ method: 'GET', url: `${api}/products`, failOnStatusCode: false })
     .its('status')
     .should('be.oneOf', [200, 304]);
 });
 
-// Comando: garantir que o frontend está pronto
 Cypress.Commands.add('ensureFrontendReady', () => {
   cy.visit('/');
   cy.get('body', { timeout: 20000 }).should('be.visible');
@@ -23,7 +20,6 @@ Cypress.Commands.add('loginAs', (email: string, password: string) => {
   cy.contains('button', /entrar/i).click();
   cy.url({ timeout: 15000 }).should('include', '/app');
 
-  // Ajuste de clientId para ROLE CLIENT, se necessário
   cy.window().then((win) => {
     const userId = win.localStorage.getItem('userId');
     const role = win.localStorage.getItem('role');
@@ -33,7 +29,6 @@ Cypress.Commands.add('loginAs', (email: string, password: string) => {
   });
 });
 
-// Comando: selecionar opção "Adicionar novo cartão" em qualquer select de cartões
 Cypress.Commands.add('selectNewCardOption', () => {
   cy.get('select#cardId, select[formcontrolname="cardId"], select[formcontrolname="creditCardId"]', { timeout: 15000 })
     .should('be.visible')
@@ -49,7 +44,6 @@ Cypress.Commands.add('selectNewCardOption', () => {
     });
 });
 
-// Comando: selecionar cartão válido (preferência MasterCard/4444; senão último válido)
 Cypress.Commands.add('selectValidCard', () => {
   cy.get('select#cardId, select[formcontrolname="cardId"], select[formcontrolname="creditCardId"]', { timeout: 15000 })
     .should('be.visible')
@@ -67,7 +61,6 @@ Cypress.Commands.add('selectValidCard', () => {
     });
 });
 
-// Augmentation TS
 declare global {
   namespace Cypress {
     interface Chainable {

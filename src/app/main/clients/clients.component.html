@@ -158,6 +158,10 @@
     <button class="btn primary" (click)="pesquisar()">Pesquisar</button>
   </div>
 
+  <div *ngIf="loadingRanking" class="loading-ranking">
+    <small>Calculando ranking...</small>
+  </div>
+
   <table>
     <thead>
       <tr>
@@ -165,6 +169,7 @@
         <th>Nome</th>
         <th>E-mail</th>
         <th>CPF</th>
+        <th>Ranking</th>
         <th>Ativo</th>
         <th>Ações</th>
       </tr>
@@ -175,6 +180,17 @@
         <td>{{ c.nome }}</td>
         <td>{{ c.email }}</td>
         <td>{{ c.cpf }}</td>
+        <td>
+          <span *ngIf="c.ranking" [class]="getRankingBadgeClass(c.ranking.nivel)" [title]="'Pontos: ' + c.ranking.pontos + ' | Compras: ' + c.ranking.quantidadeCompras + ' | Total: R$ ' + (c.ranking.valorTotalGasto | number:'1.2-2')">
+            {{ getRankingEmoji(c.ranking.nivel) }} {{ c.ranking.nivel }} ({{ c.ranking.pontos }})
+          </span>
+          <span *ngIf="!c.ranking && !loadingRanking" class="ranking-badge ranking-none">
+            🥉 Sem ranking
+          </span>
+          <span *ngIf="!c.ranking && loadingRanking" class="ranking-badge ranking-loading">
+            ...
+          </span>
+        </td>
         <td>{{ c.ativo ? 'Sim' : 'Não' }}</td>
         <td>  
             <button class="btn primary" (click)="c.id && edit(c.id)">Editar</button>
@@ -183,7 +199,7 @@
       </tr>
 
       <tr *ngIf="clientesFiltrados.length === 0">
-        <td colspan="6" style="text-align: center; font-style: italic; color: gray;">
+        <td colspan="7" style="text-align: center; font-style: italic; color: gray;">
           Nenhum cliente encontrado
         </td>
       </tr>

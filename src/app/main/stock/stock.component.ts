@@ -55,7 +55,6 @@ export class StockComponent implements OnInit {
     }
   }
   private reload(): void {
-    // Se for admin e estiver na view de estoque (não readonly), buscar todos os produtos
     if (this.isAdmin && !this.isReadonly) {
       this.stockService.getAllAdmin().subscribe({
         next: (cds) => {
@@ -67,7 +66,6 @@ export class StockComponent implements OnInit {
         }
       });
     } else {
-      // Cliente ou admin na view readonly: buscar apenas produtos ativos
       this.stockService.getAll().subscribe({
         next: (cds) => {
           this.cds = cds;

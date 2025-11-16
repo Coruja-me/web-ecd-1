@@ -71,6 +71,14 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         data: { role: 'ADMIN', title: 'Análise de Vendas' }
       },
+
+      {
+        path: 'notifications',
+        loadChildren: () =>
+          import('./notifications/notifications.module').then(m => m.NotificationsModule),
+        canActivate: [AuthGuard],
+        data: { title: 'Notificações' }
+      },
     ],
   },
 ];

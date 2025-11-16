@@ -124,7 +124,6 @@ export class OrderService {
       console.log('mapBackendToOrder - item.valorUnitario:', item.valorUnitario);
       console.log('mapBackendToOrder - item.subtotal:', item.subtotal);
       
-      // Converter valores numéricos corretamente (podem vir como string do Sequelize DECIMAL)
       const valorUnitario = typeof item.valorUnitario === 'string' 
         ? parseFloat(item.valorUnitario) 
         : Number(item.valorUnitario) || 0;

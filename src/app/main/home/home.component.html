@@ -58,22 +58,71 @@
   </div>
 
   <div class="info-section" *ngIf="userRole === 'ADMIN'">
-    <div class="sales-yesterday-card" routerLink="/app/analysis">
-      <div class="card-content">
-        <div class="card-icon">📊</div>
-        <div class="card-text">
-          <h3>Vendas de Ontem</h3>
-          <p class="sales-value" *ngIf="!loadingVendas">{{ formatCurrency(vendasOntem) }}</p>
-          <p class="sales-value loading" *ngIf="loadingVendas">Carregando...</p>
-          <span class="card-link">Ver análise completa →</span>
+    <div class="admin-cards-grid">
+      <div class="sales-yesterday-card" routerLink="/app/analysis">
+        <div class="card-content">
+          <div class="card-icon">📊</div>
+          <div class="card-text">
+            <h3>Vendas de Ontem</h3>
+            <p class="sales-value" *ngIf="!loadingVendas">{{ formatCurrency(vendasOntem) }}</p>
+            <p class="sales-value loading" *ngIf="loadingVendas">Carregando...</p>
+            <span class="card-link">Ver análise completa →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="notifications-card" routerLink="/app/notifications/create">
+        <div class="card-content">
+          <div class="card-icon">🔔</div>
+          <div class="card-text">
+            <h3>Criar Notificação</h3>
+            <p class="card-description">Envie novidades, cupons e alertas para os clientes</p>
+            <span class="card-link">Criar agora →</span>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="client-welcome" *ngIf="userRole === 'CLIENT'">
-    <div class="client-icon">🛍️</div>
-    <h2>Bem-vindo ao eCD!</h2>
-    <p>Navegue pelas opções acima ou acesse o carrinho para começar suas compras.</p>
+  <!-- RN0027 - Ranking do Cliente -->
+  <div class="client-ranking-section" *ngIf="userRole === 'CLIENT'">
+    <div class="ranking-card">
+      <div class="ranking-header">
+        <div class="ranking-icon">🏆</div>
+        <h2>Seu Ranking</h2>
+      </div>
+      
+      <div *ngIf="loadingRanking" class="ranking-loading">
+        <p>Calculando seu ranking...</p>
+      </div>
+
+      <div *ngIf="!loadingRanking && clientRanking" class="ranking-content">
+        <div class="ranking-level">
+          <span [class]="getRankingBadgeClass(clientRanking.nivel)" class="ranking-badge-large">
+            {{ getRankingEmoji(clientRanking.nivel) }} {{ clientRanking.nivel }}
+          </span>
+          <p class="ranking-points">{{ clientRanking.pontos }} pontos</p>
+        </div>
+
+        <div class="ranking-stats">
+          <div class="stat-item">
+            <span class="stat-label">Compras</span>
+            <span class="stat-value">{{ clientRanking.quantidadeCompras }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Gasto</span>
+            <span class="stat-value">{{ formatCurrency(clientRanking.valorTotalGasto) }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Últimos 30 dias</span>
+            <span class="stat-value">{{ clientRanking.frequencia }} pedidos</span>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!loadingRanking && !clientRanking" class="ranking-empty">
+        <p>Você ainda não possui ranking. Faça suas primeiras compras!</p>
+      </div>
+    </div>
   </div>
 </div>

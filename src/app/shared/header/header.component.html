@@ -15,6 +15,16 @@
   </div>
 
   <div class="header-right">
+    <!-- Sininho de Notificações -->
+    <button 
+      *ngIf="userRole === 'CLIENT' || userRole === 'ADMIN'"
+      class="btn-notifications" 
+      (click)="goToNotifications()" 
+      title="Notificações">
+      <fa-icon [icon]="faBell"></fa-icon>
+      <span *ngIf="unreadCount > 0" class="notification-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+    </button>
+
     <div class="user-info">
       <fa-icon [icon]="faUser"></fa-icon>
       <div class="user-details">

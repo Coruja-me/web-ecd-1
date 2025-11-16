@@ -17,6 +17,15 @@ export class Product extends Model {
   public ativo!: boolean;
   public motivoInativacao?: string;
   public motivoAtivacao?: string;
+  public genero?: string;
+  public gravadora?: string;
+  public edicao?: string;
+  public codigoBarras?: string;
+  public numeroFaixas?: number;
+  public duracao?: string;
+  public sinopse?: string;
+  public dimensoes?: any; // JSON object
+  public grupoPrecificacao?: string;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
 }
@@ -73,6 +82,44 @@ Product.init(
     },
     motivoAtivacao: {
       type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    genero: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+    },
+    gravadora: {
+      type: DataTypes.STRING(150),
+      allowNull: true,
+    },
+    edicao: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    codigoBarras: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+    },
+    numeroFaixas: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: true,
+    },
+    duracao: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      comment: 'Formato: MM:SS ou HH:MM:SS',
+    },
+    sinopse: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    dimensoes: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'JSON: {altura, largura, peso, profundidade}',
+    },
+    grupoPrecificacao: {
+      type: DataTypes.STRING(50),
       allowNull: true,
     },
     createdAt: {

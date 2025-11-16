@@ -210,6 +210,34 @@
     margin-bottom: var(--gap-md, 1.5rem);
     color: var(--color-text, #333);
   }
+
+  .chart-container {
+    background: var(--color-surface, #fff);
+    padding: var(--gap-md, 1.5rem);
+    border-radius: var(--radius-md, 8px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: var(--gap-lg, 2rem);
+
+    h3 {
+      margin: 0 0 var(--gap-md, 1rem) 0;
+      color: var(--color-text, #333);
+      font-size: 1.25rem;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 400px;
+      width: 100%;
+    }
+
+    .chart-note {
+      margin-top: var(--gap-sm, 0.5rem);
+      font-size: 0.875rem;
+      color: var(--color-muted, #666);
+      font-style: italic;
+      text-align: center;
+    }
+  }
 }
 
 .empty-state {

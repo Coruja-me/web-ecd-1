@@ -13,6 +13,15 @@ export interface Cd {
   valorCusto: number;
   valorVenda: number;
   ativo: boolean;
+  genero?: string;
+  gravadora?: string;
+  edicao?: string;
+  codigoBarras?: string;
+  numeroFaixas?: number;
+  duracao?: string;
+  sinopse?: string;
+  dimensoes?: any;
+  grupoPrecificacao?: string;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -21,6 +21,13 @@ export interface Client {
   enderecosEntrega?: any[];
   genero?: string;
   dataNascimento?: string;
+  ranking?: {
+    pontos: number;
+    nivel: 'BRONZE' | 'PRATA' | 'OURO' | 'DIAMANTE';
+    quantidadeCompras: number;
+    valorTotalGasto: number;
+    frequencia: number;
+  };
 }
 
 export interface Cartao {

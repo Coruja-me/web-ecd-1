@@ -12,43 +12,35 @@ describe('Fluxo completo de compra, entrega, troca e cupom de troca', () => {
   }
 
   it('Fluxo completo', () => {
-    // 1- Login Cliente
     login(cliente.email, cliente.senha);
     cy.wait(1500);
 
-    // Interceptações do ciclo de pedido
     cy.intercept('POST', '**/api/orders').as('createOrder');
     cy.intercept('PATCH', '**/api/orders/*/status').as('updateOrderStatus');
     cy.intercept('GET', '**/api/orders/*').as('fetchOrder');
 
-    // 2- Ir para produtos e adicionar ao carrinho
     cy.visit('/app/products');
     cy.wait(1500);
     cy.contains(/adicionar ao carrinho/i, { matchCase: false }).first().click();
     cy.wait(1500);
 
-    // 3- Ir para o checkout
     cy.visit('/app/cart');
     cy.wait(1500);
     cy.contains(/finalizar compra/i).click();
 
-    // 4- Preencher endereço
     cy.get('input[id="cep"], input[formcontrolname="cep"]').should('be.visible').clear().type('01310100').blur();
     cy.get('input[id="endereco"], input[formcontrolname="endereco"]').should('be.visible').clear().type('Av Paulista');
     cy.get('input[id="numero"], input[formcontrolname="numero"]').should('be.visible').clear().type('1000');
     cy.wait(1500);
 
-    // 5- Aplicar cupom COMPRA1
     cy.get('input[formcontrolname="cupom"]').should('be.visible').clear().type('COMPRA1');
     cy.contains('button', /aplicar/i).click();
     
-    // Verificar que o cupom foi aplicado e o desconto apareceu
     cy.get('.coupon-applied', { timeout: 1500 }).should('be.visible');
     cy.get('.coupon-code').should('contain', 'COMPRA1');
     cy.get('.coupon-discount').should('be.visible');
     cy.wait(1500);
     
-    // Verificar que o total foi atualizado (não pode estar zerado)
     cy.get('.summary-value.total-value').should('be.visible').then(($total) => {
       const totalText = $total.text();
       const totalValue = parseFloat(totalText.replace(/[^\d,]/g, '').replace(',', '.'));
@@ -56,11 +48,9 @@ describe('Fluxo completo de compra, entrega, troca e cupom de troca', () => {
       cy.wrap(totalValue).as('expectedTotal');
     });
 
-    // 6- Adicionar cartão de pagamento
     cy.get('select[formcontrolname="cardId"]').should('be.visible');
     cy.get('select[formcontrolname="cardId"]').select('➕ Adicionar novo cartão');
 
-    // 7- Adicionar cartão no perfil
     cy.url().should('match', /\/app\/profile\/edit\/\d+(?:\?.*)?$/);
     cy.wait(1500);
     cy.get('.cards-array').should('be.visible');

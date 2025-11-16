@@ -1,6 +1,43 @@
 import { Request, Response } from 'express';
 import { Product } from '../models/Product';
 
+/**
+ * RN0014 - Valida margem de lucro mínima
+ * Fórmula: (valorVenda - valorCusto) / valorCusto >= margemMinima
+ */
+function validateProfitMargin(valorCusto: number, valorVenda: number): { valid: boolean; message?: string; margemCalculada?: number } {
+  const margemMinima = Number(process.env.MARGEM_MINIMA_LUCRO || 0.3);
+  
+  if (!valorCusto || valorCusto <= 0) {
+    return { valid: false, message: 'Valor de custo deve ser maior que zero' };
+  }
+  
+  if (!valorVenda || valorVenda <= 0) {
+    return { valid: false, message: 'Valor de venda deve ser maior que zero' };
+  }
+  
+  if (valorVenda < valorCusto) {
+    const prejuizo = ((valorCusto - valorVenda) / valorCusto) * 100;
+    return { 
+      valid: false, 
+      message: `Valor de venda menor que o custo. Prejuízo de ${prejuizo.toFixed(2)}%`,
+      margemCalculada: (valorVenda - valorCusto) / valorCusto
+    };
+  }
+  
+  const margemCalculada = (valorVenda - valorCusto) / valorCusto;
+  
+  if (margemCalculada < margemMinima) {
+    return {
+      valid: false,
+      message: `Margem de lucro insuficiente. Mínimo: ${(margemMinima * 100).toFixed(0)}%, Calculada: ${(margemCalculada * 100).toFixed(2)}%`,
+      margemCalculada: margemCalculada
+    };
+  }
+  
+  return { valid: true, margemCalculada: margemCalculada };
+}
+
 export const ProductController = {
   async getAll(req: Request, res: Response) {
     try {
@@ -39,7 +76,20 @@ export const ProductController = {
     try {
       const productData: any = { ...req.body };
       
-      // Se codigoCatalogo não foi fornecido, gerar automaticamente
+      if (productData.valorCusto !== undefined && productData.valorVenda !== undefined) {
+        const valorCusto = Number(productData.valorCusto);
+        const valorVenda = Number(productData.valorVenda);
+        const validation = validateProfitMargin(valorCusto, valorVenda);
+        
+        if (!validation.valid) {
+          return res.status(400).json({
+            message: validation.message,
+            margemMinima: Number(process.env.MARGEM_MINIMA_LUCRO || 0.3),
+            margemCalculada: validation.margemCalculada
+          });
+        }
+      }
+      
       if (!productData.codigoCatalogo) {
         const count = await Product.count();
         productData.codigoCatalogo = `CD-${Date.now()}-${count + 1}`;
@@ -62,12 +112,25 @@ export const ProductController = {
       }
       const updateData: any = { ...req.body };
       
-      // Se está ativando o produto, registrar motivo de ativação
+      const valorCusto = updateData.valorCusto !== undefined ? Number(updateData.valorCusto) : Number(product.valorCusto);
+      const valorVenda = updateData.valorVenda !== undefined ? Number(updateData.valorVenda) : Number(product.valorVenda);
+      
+      if (updateData.valorCusto !== undefined || updateData.valorVenda !== undefined) {
+        const validation = validateProfitMargin(valorCusto, valorVenda);
+        
+        if (!validation.valid) {
+          return res.status(400).json({
+            message: validation.message,
+            margemMinima: Number(process.env.MARGEM_MINIMA_LUCRO || 0.3),
+            margemCalculada: validation.margemCalculada
+          });
+        }
+      }
+      
       if (updateData.ativo === true && product.ativo === false) {
         updateData.motivoAtivacao = updateData.motivoAtivacao || null;
       }
       
-      // Se está inativando o produto, registrar motivo de inativação
       if (updateData.ativo === false && product.ativo === true) {
         updateData.motivoInativacao = updateData.motivoInativacao || null;
       }
@@ -87,7 +150,6 @@ export const ProductController = {
         return res.status(404).json({ message: 'Produto não encontrado' });
       }
       const { motivoInativacao } = req.body;
-      // Soft delete - apenas marca como inativo
       await product.update({ ativo: false, motivoInativacao: motivoInativacao || null });
       res.json({ message: 'Produto excluído com sucesso' });
     } catch (error) {
@@ -98,7 +160,7 @@ export const ProductController = {
 
   async updateStock(req: Request, res: Response) {
     try {
-      const { quantidade, operation } = req.body; // operation: 'increase' | 'decrease'
+      const { quantidade, operation } = req.body;
       const product = await Product.findByPk(req.params.id);
       if (!product) {
         return res.status(404).json({ message: 'Produto não encontrado' });
@@ -110,7 +172,6 @@ export const ProductController = {
       if (operation === 'decrease') {
         product.estoque = Math.max(0, currentStock - qty);
         
-        // Inativar automaticamente se estoque chegou a 0
         if (product.estoque === 0 && product.ativo) {
           product.ativo = false;
           product.motivoInativacao = 'FORA DE MERCADO - Estoque zerado automaticamente';

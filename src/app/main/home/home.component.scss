@@ -92,14 +92,21 @@
 .info-section {
   margin-top: 3rem;
 
-  .sales-yesterday-card {
+  .admin-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .sales-yesterday-card,
+  .notifications-card {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border-radius: 16px;
     padding: 2rem;
     cursor: pointer;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
-    max-width: 500px;
-    margin: 0 auto;
 
     &:hover {
       transform: translateY(-4px);
@@ -143,6 +150,13 @@
           }
         }
 
+        .card-description {
+          font-size: 0.95rem;
+          opacity: 0.9;
+          margin: 0.5rem 0;
+          line-height: 1.4;
+        }
+
         .card-link {
           display: inline-block;
           font-size: 0.9rem;
@@ -154,33 +168,133 @@
       }
     }
   }
+
+  .notifications-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  }
 }
 
 
-.client-welcome {
-  text-align: center;
-  padding: 4rem 2rem;
-  background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
-  border-radius: 16px;
+.client-ranking-section {
   margin-top: 3rem;
 
-  .client-icon {
-    font-size: 4rem;
-    margin-bottom: 1rem;
+  .ranking-card {
+    background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+
+    .ranking-header {
+      text-align: center;
+      margin-bottom: 2rem;
+
+      .ranking-icon {
+        font-size: 3.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      h2 {
+        font-size: 2rem;
+        font-weight: 600;
+        color: #1a202c;
+        margin: 0;
+      }
+    }
+
+    .ranking-loading {
+      text-align: center;
+      padding: 2rem;
+      color: #718096;
+    }
+
+    .ranking-content {
+      .ranking-level {
+        text-align: center;
+        margin-bottom: 2rem;
+
+        .ranking-badge-large {
+          display: inline-block;
+          padding: 0.75rem 1.5rem;
+          border-radius: 9999px;
+          font-size: 1.1rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          margin-bottom: 0.5rem;
+        }
+
+        .ranking-points {
+          font-size: 1.5rem;
+          font-weight: 600;
+          color: #1a202c;
+          margin: 0.5rem 0 0 0;
+        }
+      }
+
+      .ranking-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+
+        .stat-item {
+          text-align: center;
+          padding: 1rem;
+          background: white;
+          border-radius: 12px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+          .stat-label {
+            display: block;
+            font-size: 0.875rem;
+            color: #718096;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+          }
+
+          .stat-value {
+            display: block;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1a202c;
+          }
+        }
+      }
+    }
+
+    .ranking-empty {
+      text-align: center;
+      padding: 2rem;
+      color: #718096;
+      font-style: italic;
+    }
+  }
+}
+
+.ranking-badge {
+  &.ranking-bronze {
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.2) 0%, rgba(154, 52, 18, 0.2) 100%);
+    color: #d97706;
+    border: 1px solid rgba(217, 119, 6, 0.3);
   }
 
-  h2 {
-    font-size: 2rem;
-    font-weight: 600;
-    color: #1a202c;
-    margin-bottom: 1rem;
+  &.ranking-prata {
+    background: linear-gradient(135deg, rgba(107, 114, 128, 0.2) 0%, rgba(75, 85, 99, 0.2) 100%);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.3);
   }
 
-  p {
-    font-size: 1.1rem;
-    color: #718096;
-    max-width: 600px;
-    margin: 0 auto;
+  &.ranking-ouro {
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(202, 138, 4, 0.2) 100%);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+
+  &.ranking-diamante {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+    color: #a78bfa;
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
   }
 }
 

@@ -30,7 +30,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Endpoint para listar todos os usuários (debug)
 router.get("/users", async (req, res) => {
   try {
     const users = await User.findAll({
@@ -43,7 +42,6 @@ router.get("/users", async (req, res) => {
   }
 });
 
-// Endpoint para criar usuário de teste
 router.post("/user", async (req, res) => {
   try {
     const { email, senha, nome, role } = req.body;

@@ -68,7 +68,6 @@ export class ClientsFormComponent implements OnInit {
 
     this.id = Number(this.route.snapshot.paramMap.get('id'));
 
-    // Se estiver na rota de registro, adicionar cartão automaticamente
     const isRegisterRoute = this.router.url.includes('/register');
     if (!this.id && isRegisterRoute) {
       this.addCartao();

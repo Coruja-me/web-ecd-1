@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AnalysisService, ProductSales, CategorySales, SalesSummary } from './analysis.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
 
 @Component({
   selector: 'app-analysis',
@@ -9,22 +10,43 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 })
 export class AnalysisComponent implements OnInit {
   dateForm!: FormGroup;
-  
-  // Dados
   productsData: ProductSales[] = [];
   categoriesData: CategorySales[] = [];
   summaryData: SalesSummary | null = null;
-  
-  // Estados
   loading = false;
   error: string | null = null;
   activeTab: 'summary' | 'products' | 'categories' = 'summary';
-  
-  // Período atual
   currentPeriod: { startDate: string; endDate: string } | null = null;
-  
-  // Flag para verificar se o formulário foi inicializado
   formInitialized = false;
+
+  public chartType: ChartType = 'line';
+  public chartData: ChartData<'line'> = {
+    labels: [],
+    datasets: []
+  };
+  public chartOptions: ChartConfiguration['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        position: 'top'
+      },
+      tooltip: {
+        enabled: true
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          callback: function(value) {
+            return value;
+          }
+        }
+      }
+    }
+  };
   
   constructor(
     private analysisService: AnalysisService,
@@ -32,7 +54,6 @@ export class AnalysisComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // Inicializar formulário com período padrão (últimos 30 dias)
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - 30);
@@ -43,8 +64,6 @@ export class AnalysisComponent implements OnInit {
     });
 
     this.formInitialized = true;
-
-    // Carregar dados iniciais
     this.loadData();
   }
 
@@ -57,7 +76,6 @@ export class AnalysisComponent implements OnInit {
 
   loadData(): void {
     if (this.dateForm.invalid) {
-      console.warn('Formulário inválido:', this.dateForm.errors);
       return;
     }
 
@@ -66,28 +84,21 @@ export class AnalysisComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    console.log('Carregando dados para período:', { startDate, endDate });
-
-    // Carregar resumo
     this.analysisService.getSalesSummary(startDate, endDate).subscribe({
       next: (data) => {
-        console.log('Dados do resumo recebidos:', data);
         this.summaryData = data;
         this.loading = false;
       },
       error: (err) => {
-        console.error('Erro ao carregar resumo:', err);
         this.error = err.error?.message || 'Erro ao carregar resumo de vendas. Verifique se o backend está rodando.';
         this.loading = false;
       }
     });
 
-    // Carregar produtos se estiver na aba de produtos
     if (this.activeTab === 'products') {
       this.loadProducts();
     }
 
-    // Carregar categorias se estiver na aba de categorias
     if (this.activeTab === 'categories') {
       this.loadCategories();
     }
@@ -105,10 +116,10 @@ export class AnalysisComponent implements OnInit {
       next: (data) => {
         this.productsData = data.products;
         this.currentPeriod = data.period;
+        this.updateChartFromProducts();
         this.loading = false;
       },
       error: (err) => {
-        console.error('Erro ao carregar produtos:', err);
         this.error = 'Erro ao carregar análise de produtos';
         this.loading = false;
       }
@@ -127,10 +138,10 @@ export class AnalysisComponent implements OnInit {
       next: (data) => {
         this.categoriesData = data.categories;
         this.currentPeriod = data.period;
+        this.updateChartFromCategories();
         this.loading = false;
       },
       error: (err) => {
-        console.error('Erro ao carregar categorias:', err);
         this.error = 'Erro ao carregar análise de categorias';
         this.loading = false;
       }
@@ -148,7 +159,6 @@ export class AnalysisComponent implements OnInit {
   }
 
   onDateChange(): void {
-    // Recarregar dados quando as datas mudarem
     this.loadData();
   }
 
@@ -161,6 +171,73 @@ export class AnalysisComponent implements OnInit {
 
   formatNumber(value: number): string {
     return new Intl.NumberFormat('pt-BR').format(value);
+  }
+
+  updateChartFromProducts(): void {
+    if (this.productsData.length === 0) {
+      this.chartData = { labels: [], datasets: [] };
+      return;
+    }
+
+    const topProducts = this.productsData.slice(0, 5);
+    const colors = [
+      { border: '#667eea', background: 'rgba(102, 126, 234, 0.1)' },
+      { border: '#f093fb', background: 'rgba(240, 147, 251, 0.1)' },
+      { border: '#4facfe', background: 'rgba(79, 172, 254, 0.1)' },
+      { border: '#43e97b', background: 'rgba(67, 233, 123, 0.1)' },
+      { border: '#fa709a', background: 'rgba(250, 112, 154, 0.1)' }
+    ];
+
+    const dataset = {
+      label: 'Quantidade Vendida',
+      data: topProducts.map(p => p.quantidadeVendida),
+      borderColor: colors[0].border,
+      backgroundColor: colors[0].background,
+      tension: 0.4,
+      fill: false,
+      pointRadius: 6,
+      pointHoverRadius: 8
+    };
+
+    const labels = topProducts.map(p => p.titulo);
+
+    this.chartData = {
+      labels: labels,
+      datasets: [dataset]
+    };
+  }
+
+  updateChartFromCategories(): void {
+    if (this.categoriesData.length === 0) {
+      this.chartData = { labels: [], datasets: [] };
+      return;
+    }
+
+    const colors = [
+      { border: '#667eea', background: 'rgba(102, 126, 234, 0.1)' },
+      { border: '#f093fb', background: 'rgba(240, 147, 251, 0.1)' },
+      { border: '#4facfe', background: 'rgba(79, 172, 254, 0.1)' },
+      { border: '#43e97b', background: 'rgba(67, 233, 123, 0.1)' },
+      { border: '#fa709a', background: 'rgba(250, 112, 154, 0.1)' }
+    ];
+
+    const dataset = {
+      label: 'Valor Total por Categoria',
+      data: this.categoriesData.map(cat => cat.valorTotal),
+      borderColor: colors[0].border,
+      backgroundColor: colors[0].background,
+      tension: 0.4,
+      fill: false,
+      pointRadius: 6,
+      pointHoverRadius: 8
+    };
+
+    const labels = this.categoriesData.map(cat => cat.categoria);
+
+    this.chartData = {
+      labels: labels,
+      datasets: [dataset]
+    };
   }
 }
 

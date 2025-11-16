@@ -26,9 +26,8 @@ export const SalesAnalysisController = {
 
       const start = new Date(startDate as string);
       const end = new Date(endDate as string);
-      end.setHours(23, 59, 59, 999); // Fim do dia
+      end.setHours(23, 59, 59, 999);
 
-      // Buscar vendas no período
       const orderItems = await OrderItem.findAll({
         where: {
           createdAt: {
@@ -54,7 +53,6 @@ export const SalesAnalysisController = {
         ],
       });
 
-      // Agrupar por produto
       const productSales: Record<number, {
         productId: number;
         titulo: string;
@@ -86,7 +84,6 @@ export const SalesAnalysisController = {
         productSales[productId].quantidadePedidos += 1;
       });
 
-      // Converter para array e ordenar por valor total
       const result = Object.values(productSales).sort(
         (a, b) => b.valorTotal - a.valorTotal
       );
@@ -123,7 +120,6 @@ export const SalesAnalysisController = {
       const end = new Date(endDate as string);
       end.setHours(23, 59, 59, 999);
 
-      // Buscar vendas no período
       const orderItems = await OrderItem.findAll({
         where: {
           createdAt: {
@@ -149,7 +145,6 @@ export const SalesAnalysisController = {
         ],
       });
 
-      // Agrupar por categoria
       const categorySales: Record<string, {
         categoria: string;
         quantidadeVendida: number;
@@ -177,7 +172,6 @@ export const SalesAnalysisController = {
         categorySales[categoria].valorTotal += Number(item.subtotal);
         categorySales[categoria].quantidadePedidos += 1;
 
-        // Adicionar produto à lista (sem duplicatas)
         const productTitle = item.product?.titulo || item.titulo;
         if (!categorySales[categoria].produtos.includes(productTitle)) {
           categorySales[categoria].produtos.push(productTitle);
@@ -185,7 +179,6 @@ export const SalesAnalysisController = {
         }
       });
 
-      // Converter para array e ordenar por valor total
       const result = Object.values(categorySales).sort(
         (a, b) => b.valorTotal - a.valorTotal
       );
@@ -228,7 +221,6 @@ export const SalesAnalysisController = {
         };
       }
 
-      // Buscar pedidos válidos no período
       const orders = await Order.findAll({
         where: {
           status: {
@@ -238,7 +230,6 @@ export const SalesAnalysisController = {
         },
       });
 
-      // Calcular totais
       const totalOrders = orders.length;
       const totalRevenue = orders.reduce(
         (sum, order) => sum + Number(order.total),
@@ -249,7 +240,6 @@ export const SalesAnalysisController = {
         0
       );
 
-      // Buscar itens vendidos
       const orderItems = await OrderItem.findAll({
         where: whereClause,
         include: [
@@ -271,7 +261,6 @@ export const SalesAnalysisController = {
         0
       );
 
-      // Buscar produtos únicos vendidos
       const uniqueProducts = new Set(
         orderItems.map((item: any) => item.productId)
       );

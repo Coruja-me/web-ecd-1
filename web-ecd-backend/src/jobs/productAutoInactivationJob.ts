@@ -18,9 +18,6 @@ export class ProductAutoInactivationJob {
       return;
     }
 
-    // Executa diariamente às 2h da manhã
-    // Formato: segundo minuto hora dia mês dia-da-semana
-    // '0 2 * * *' = todo dia às 2h
     this.cronJob = cron.schedule('0 2 * * *', async () => {
       console.log('🔄 Iniciando verificação automática de inativação de produtos...');
       

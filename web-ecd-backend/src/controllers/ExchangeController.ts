@@ -273,7 +273,6 @@ export const ExchangeController = {
           }
         }
 
-        // ETAPA 1: Obter pedido com itens incluídos
         const order = await Order.findByPk(exchange.orderId, { 
           transaction: t,
           include: [
@@ -288,16 +287,12 @@ export const ExchangeController = {
           throw new Error('Pedido não encontrado');
         }
 
-        // ETAPA 2: Obter itens (usar os retornados no include ou consultar via OrderItem)
         const orderItems = (order as any).items || await OrderItem.findAll({
           where: { orderId: exchange.orderId },
           transaction: t
         });
         
-        // ETAPA 3: Calcular subtotal - Somatório de valorUnitario * quantidade
-        // Formula: subtotal = Σ (valorUnitario * quantidade)
         const subtotal = orderItems.reduce((sum: number, item: any) => {
-          // Converter valorUnitario (pode ser DECIMAL/string/number do Sequelize)
           let valorUnitario = 0;
           if (item.valorUnitario !== null && item.valorUnitario !== undefined) {
             if (typeof item.valorUnitario === 'string') {
@@ -314,9 +309,6 @@ export const ExchangeController = {
           return sum + (valorUnitario * quantidade);
         }, 0);
         
-        // ETAPA 4: Obter desconto - Ler o desconto salvo no pedido
-        // Origem: order.desconto (campo da tabela Orders)
-        // Observação: Converter para número caso esteja em formato DECIMAL/string
         const rawDesconto = (order as any).dataValues?.desconto || order.desconto || 0;
         let desconto = 0;
         if (rawDesconto !== null && rawDesconto !== undefined) {
@@ -331,33 +323,26 @@ export const ExchangeController = {
           }
         }
         
-        // ETAPA 5: Calcular valor do cupom
-        // Formula: valorCupom = subtotal - desconto
-        // Resultado esperado: O cupom reflita corretamente o valor líquido da compra original
         let valorCupom = subtotal - desconto;
         
-        // Validação: garantir que o valor não seja negativo ou inválido
         if (valorCupom < 0 || isNaN(valorCupom)) {
           console.error(`[ExchangeController] ERRO: Valor do cupom inválido calculado. Subtotal: ${subtotal}, Desconto: ${desconto}, Valor: ${valorCupom}`);
           valorCupom = 0;
         }
         
-        // Log para debug
         console.log(`[ExchangeController] Calculando cupom de troca para pedido ${exchange.orderId}:`);
         console.log(`  - Subtotal (Σ valorUnitario * quantidade): R$ ${subtotal.toFixed(2)}`);
         console.log(`  - Desconto (order.desconto): R$ ${desconto.toFixed(2)}`);
         console.log(`  - Valor do cupom (subtotal - desconto): R$ ${valorCupom.toFixed(2)}`);
 
-        // ETAPA 6: Criar cupom - Registrar o cupom de troca no banco
-        // Entidade: ExchangeCoupon
         const couponCode = `TROCA${exchange.id}-${Date.now().toString(36).toUpperCase()}`;
         await ExchangeCoupon.create(
           {
-            code: couponCode,                    // Gerado automaticamente
-            exchangeId: exchange.id,              // Vínculo com a troca
-            clientId: exchange.clientId,         // Vínculo com o cliente
-            value: valorCupom,                    // Valor calculado (subtotal - desconto)
-            used: false,                         // Inicialmente não utilizado
+            code: couponCode,
+            exchangeId: exchange.id,
+            clientId: exchange.clientId,
+            value: valorCupom,
+            used: false,
           },
           { transaction: t }
         );

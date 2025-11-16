@@ -24,10 +24,13 @@
     "@angular/platform-browser-dynamic": "^16.2.0",
     "@angular/router": "^16.2.0",
     "@fortawesome/angular-fontawesome": "^0.13.0",
+    "@fortawesome/fontawesome-svg-core": "^7.1.0",
     "@fortawesome/free-solid-svg-icons": "^6.7.2",
     "bcryptjs": "^3.0.2",
+    "chart.js": "^4.4.0",
     "dotenv": "^17.2.3",
     "jsonwebtoken": "^9.0.2",
+    "ng2-charts": "^5.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.13.0"

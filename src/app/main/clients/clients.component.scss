@@ -234,3 +234,73 @@ table {
   }
 }
 
+.loading-ranking {
+  margin-bottom: var(--gap-sm);
+  padding: var(--gap-sm);
+  text-align: center;
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.ranking-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  cursor: help;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+  
+  &.ranking-bronze {
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.2) 0%, rgba(154, 52, 18, 0.2) 100%);
+    color: #d97706;
+    border: 1px solid rgba(217, 119, 6, 0.3);
+  }
+  
+  &.ranking-prata {
+    background: linear-gradient(135deg, rgba(107, 114, 128, 0.2) 0%, rgba(75, 85, 99, 0.2) 100%);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+  }
+  
+  &.ranking-ouro {
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(202, 138, 4, 0.2) 100%);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+  
+  &.ranking-diamante {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+    color: #a78bfa;
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+    
+    &:hover {
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.5);
+    }
+  }
+  
+  &.ranking-none {
+    background: rgba(107, 114, 128, 0.1);
+    color: var(--color-muted);
+    border: 1px solid rgba(107, 114, 128, 0.2);
+    opacity: 0.6;
+  }
+  
+  &.ranking-loading {
+    background: transparent;
+    color: var(--color-muted);
+    border: none;
+  }
+}
+

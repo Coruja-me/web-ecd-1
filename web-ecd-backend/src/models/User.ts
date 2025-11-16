@@ -88,7 +88,6 @@ User.init(
       allowNull: true,
       comment: 'Lista de cartões cadastrados',
     },
-    // 🕒 timestamps automáticos
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,

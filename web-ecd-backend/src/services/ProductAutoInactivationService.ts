@@ -28,7 +28,6 @@ export class ProductAutoInactivationService {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - daysWithoutSales);
 
-      // Buscar todos os produtos ativos
       const activeProducts = await Product.findAll({
         where: { ativo: true },
       });
@@ -36,8 +35,6 @@ export class ProductAutoInactivationService {
       let inactivatedCount = 0;
 
       for (const product of activeProducts) {
-        // Verificar se o produto teve vendas no período
-        // Buscar OrderItems e depois filtrar por status do pedido
         const allOrderItems = await OrderItem.findAll({
           where: {
             productId: product.id,
@@ -54,22 +51,18 @@ export class ProductAutoInactivationService {
           ],
         });
 
-        // Filtrar apenas itens de pedidos válidos (não cancelados/reprovados)
         const salesInPeriod = allOrderItems.filter(
           (item: any) => 
             item.order && 
             !['CANCELADO', 'REPROVADA'].includes(item.order.status)
         );
 
-        // Calcular quantidade total vendida no período
         const totalQuantitySold = salesInPeriod.reduce(
           (sum, item) => sum + Number(item.quantidade),
           0
         );
 
-        // Se não atingiu a quantidade mínima de vendas, inativar
         if (totalQuantitySold <= minSalesQuantity) {
-          // Verificar se já não foi inativado por estoque zerado
           const isStockZero = product.estoque === 0;
           
           if (!isStockZero) {
@@ -126,7 +119,6 @@ export class ProductAutoInactivationService {
       order: [['createdAt', 'DESC']],
     });
 
-    // Filtrar apenas itens de pedidos válidos
     const salesInPeriod = allOrderItems.filter(
       (item: any) => 
         item.order && 

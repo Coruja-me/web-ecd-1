@@ -8,7 +8,7 @@ export const ClientController = {
       const clients = await User.findAll({ 
         where: { 
           role: 'CLIENT',
-          ativo: true // Apenas clientes ativos (soft delete)
+          ativo: true
         } 
       });
       res.json(clients);
@@ -52,7 +52,6 @@ export const ClientController = {
       }
       const updateData: any = { ...req.body };
       
-      // Se senha foi fornecida, fazer hash
       if (updateData.senha) {
         updateData.senha = await bcrypt.hash(updateData.senha, 10);
       }
@@ -90,7 +89,6 @@ export const ClientController = {
       if (!client) {
         return res.status(404).json({ message: 'Cliente não encontrado' });
       }
-      // Soft delete - apenas marca como inativo
       await client.update({ ativo: false });
       res.json({ message: 'Cliente excluído com sucesso' });
     } catch (error) {

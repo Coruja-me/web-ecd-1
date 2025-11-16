@@ -31,7 +31,6 @@ export const login = async (req: Request, res: Response) => {
 
     console.log(`✅ Senha válida para usuário: ${email}`);
 
-    // O próprio id do User será usado como clientId para CLIENT
     let clientId = null;
     if (user.role === "CLIENT") {
       clientId = user.id;

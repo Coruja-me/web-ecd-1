@@ -135,6 +135,20 @@
     <!-- Produtos -->
     <section *ngIf="activeTab === 'products'" class="products-section">
       <h2>Vendas por Produto</h2>
+      
+      <!-- Gráfico de Linhas -->
+      <div *ngIf="productsData.length > 0" class="chart-container">
+        <h3>📈 Gráfico de Vendas por Produto</h3>
+        <div class="chart-wrapper">
+          <canvas baseChart
+                  [type]="chartType"
+                  [data]="chartData"
+                  [options]="chartOptions">
+          </canvas>
+        </div>
+        <p class="chart-note">📊 Linha mostra a quantidade vendida de cada produto. Passe o mouse para ver valores detalhados.</p>
+      </div>
+
       <div *ngIf="productsData.length === 0" class="empty-state">
         <p>Nenhum produto vendido no período selecionado.</p>
       </div>
@@ -169,6 +183,20 @@
     <!-- Categorias -->
     <section *ngIf="activeTab === 'categories'" class="categories-section">
       <h2>Vendas por Categoria</h2>
+      
+      <!-- Gráfico de Linhas -->
+      <div *ngIf="categoriesData.length > 0" class="chart-container">
+        <h3>📈 Gráfico de Vendas por Categoria</h3>
+        <div class="chart-wrapper">
+          <canvas baseChart
+                  [type]="chartType"
+                  [data]="chartData"
+                  [options]="chartOptions">
+          </canvas>
+        </div>
+        <p class="chart-note">📊 Linha mostra o valor total de vendas de cada categoria. Passe o mouse para ver valores detalhados.</p>
+      </div>
+
       <div *ngIf="categoriesData.length === 0" class="empty-state">
         <p>Nenhuma categoria com vendas no período selecionado.</p>
       </div>

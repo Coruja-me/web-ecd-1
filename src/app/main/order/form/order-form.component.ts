@@ -258,11 +258,9 @@ export class OrderFormComponent implements OnInit, OnDestroy {
   }
 
   private buildItemGroup(item?: any, isReadonly: boolean = false): FormGroup {
-    // Garantir que cdId seja mapeado corretamente (pode vir como productId do backend)
     const cdId = item?.cdId ?? item?.productId ?? null;
     const titulo = item?.titulo ?? '';
     
-    // Converter valores numéricos corretamente
     const quantidade = item?.quantidade != null ? Number(item.quantidade) : 1;
     const valorUnitario = item?.valorUnitario != null 
       ? (typeof item.valorUnitario === 'string' ? parseFloat(item.valorUnitario) : Number(item.valorUnitario))
@@ -274,7 +272,6 @@ export class OrderFormComponent implements OnInit, OnDestroy {
     console.log('buildItemGroup - item:', item);
     console.log('buildItemGroup - cdId:', cdId, 'titulo:', titulo, 'quantidade:', quantidade, 'valorUnitario:', valorUnitario, 'subtotal:', subtotal);
 
-    // Em modo readonly, não desabilitar os controles para que os valores sejam acessíveis
     const group = this.fb.group({
       cdId: [cdId, isReadonly ? [] : Validators.required],
       titulo: [titulo],
@@ -283,7 +280,6 @@ export class OrderFormComponent implements OnInit, OnDestroy {
       subtotal: [subtotal]
     });
     
-    // Se estiver em modo readonly, desabilitar após definir os valores
     if (isReadonly) {
       group.disable({ emitEvent: false });
     }
@@ -323,12 +319,10 @@ export class OrderFormComponent implements OnInit, OnDestroy {
       clientNameControl?.disable({ emitEvent: false });
     }
     
-    // Limpar items existentes
     while (this.items.length !== 0) {
       this.items.removeAt(0);
     }
     
-    // Garantir que items seja um array válido
     const orderItems = order.items ?? [];
     console.log('loadFromOrder - orderItems:', orderItems);
     console.log('loadFromOrder - orderItems length:', orderItems.length);
@@ -348,7 +342,6 @@ export class OrderFormComponent implements OnInit, OnDestroy {
       const itemGroup = this.buildItemGroup(it, this.viewMode);
       this.items.push(itemGroup);
       
-      // Verificar se os valores foram definidos corretamente
       console.log(`loadFromOrder - itemGroup ${index} após criação:`, {
         cdId: itemGroup.get('cdId')?.value,
         titulo: itemGroup.get('titulo')?.value,

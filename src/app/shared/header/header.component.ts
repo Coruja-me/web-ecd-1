@@ -1,20 +1,25 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
-import { faCompactDisc, faSignOutAlt, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faCompactDisc, faSignOutAlt, faUser, faBell } from '@fortawesome/free-solid-svg-icons';
 import { AuthService, UserRole } from '../../core/auth.service';
+import { NotificationsService } from '../../main/notifications/notifications.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss']
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent implements OnInit, OnDestroy {
   faCompactDisc = faCompactDisc;
   faSignOutAlt = faSignOutAlt;
   faUser = faUser;
+  faBell = faBell;
 
   userRole: UserRole | null = null;
   userName: string | null = null;
+  unreadCount = 0;
+  private notificationsSubscription?: Subscription;
 
   get navFields() {
     if (this.userRole === 'ADMIN') {
@@ -45,12 +50,30 @@ export class HeaderComponent implements OnInit {
 
   constructor(
     private router: Router,
-    private auth: AuthService
+    private auth: AuthService,
+    private notificationsService: NotificationsService
   ) {}
 
   ngOnInit(): void {
     this.userRole = this.auth.getRole();
     this.userName = this.auth.getNome();
+    
+    if (this.userRole === 'CLIENT' || this.userRole === 'ADMIN') {
+      this.notificationsService.refresh();
+      this.notificationsSubscription = this.notificationsService.getUnreadCount().subscribe(count => {
+        this.unreadCount = count;
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.notificationsSubscription) {
+      this.notificationsSubscription.unsubscribe();
+    }
+  }
+
+  goToNotifications(): void {
+    this.router.navigate(['/app/notifications']);
   }
 
   goTo(url: string) {

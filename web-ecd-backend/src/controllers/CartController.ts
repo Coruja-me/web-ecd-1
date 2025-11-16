@@ -3,7 +3,6 @@ import { Product } from '../models/Product';
 import { CartItem } from '../models/CartItem';
 
 export const CartController = {
-  // Adicionar item ao carrinho
   async addItem(req: Request, res: Response) {
     try {
       const { clientId, productId, quantidade } = req.body;
@@ -12,7 +11,6 @@ export const CartController = {
         return res.status(400).json({ message: 'Dados inválidos: clientId, productId e quantidade são obrigatórios' });
       }
 
-      // Verificar se o produto existe e está ativo
       const product = await Product.findByPk(productId);
       
       if (!product) {
@@ -27,7 +25,6 @@ export const CartController = {
         return res.status(400).json({ message: `Estoque insuficiente. Disponível: ${product.estoque}` });
       }
 
-      // Buscar ou criar item no carrinho
       const [cartItem, created] = await CartItem.findOrCreate({
         where: {
           clientId: parseInt(clientId, 10),
@@ -40,7 +37,6 @@ export const CartController = {
         }
       });
 
-      // Se já existia, atualizar quantidade
       if (!created) {
         cartItem.quantidade += parseInt(quantidade, 10);
         await cartItem.save();
@@ -66,7 +62,6 @@ export const CartController = {
     }
   },
 
-  // Obter carrinho do cliente
   async getCart(req: Request, res: Response) {
     try {
       const { clientId } = req.query;
@@ -75,14 +70,12 @@ export const CartController = {
         return res.status(400).json({ message: 'clientId é obrigatório' });
       }
 
-      // Buscar itens do carrinho no banco
       const cartItems = await CartItem.findAll({
         where: {
           clientId: parseInt(clientId as string, 10)
         }
       });
 
-      // Mapear para formato esperado pelo frontend
       const items = await Promise.all(cartItems.map(async (item) => {
         const product = await Product.findByPk(item.productId);
         return {

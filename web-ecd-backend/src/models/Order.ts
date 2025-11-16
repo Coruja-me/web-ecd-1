@@ -69,5 +69,3 @@ Order.init(
   }
 );
 
-// Relacionamentos serão definidos após ambos os models estarem inicializados
-
