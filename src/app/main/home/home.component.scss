@@ -311,6 +311,124 @@
 }
 
 
+.recommendations-section {
+  margin-top: 3rem;
+
+  .recommendations-card {
+    background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+
+    .recommendations-header {
+      text-align: center;
+      margin-bottom: 2rem;
+
+      .recommendations-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+      }
+
+      h2 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #1a202c;
+        margin-bottom: 0.5rem;
+      }
+
+      .recommendations-subtitle {
+        color: #718096;
+        font-size: 0.95rem;
+      }
+    }
+
+    .recommendations-loading,
+    .recommendations-empty {
+      text-align: center;
+      padding: 2rem;
+      color: #718096;
+    }
+
+    .recommendations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1.5rem;
+
+      .recommendation-item {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid #e2e8f0;
+        position: relative;
+
+        &:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+          border-color: #667eea;
+        }
+
+        .recommendation-badge {
+          position: absolute;
+          top: 0.5rem;
+          right: 0.5rem;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          padding: 0.25rem 0.75rem;
+          border-radius: 12px;
+          font-size: 0.75rem;
+          font-weight: 600;
+        }
+
+        .recommendation-icon {
+          font-size: 2.5rem;
+          text-align: center;
+          margin-bottom: 1rem;
+        }
+
+        h3 {
+          font-size: 1rem;
+          font-weight: 600;
+          color: #1a202c;
+          margin-bottom: 0.5rem;
+          text-align: center;
+        }
+
+        .recommendation-artist {
+          color: #718096;
+          font-size: 0.875rem;
+          text-align: center;
+          margin-bottom: 0.75rem;
+        }
+
+        .recommendation-price {
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: #059669;
+          text-align: center;
+          margin-bottom: 0.75rem;
+        }
+
+        .recommendation-reasons {
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+          margin-top: 0.75rem;
+
+          small {
+            color: #4a5568;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            background: #f7fafc;
+            border-radius: 4px;
+          }
+        }
+      }
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .home-container {
     padding: 1rem;
@@ -334,5 +452,9 @@
     h2 {
       font-size: 1.5rem;
     }
+  }
+
+  .recommendations-grid {
+    grid-template-columns: 1fr !important;
   }
 }

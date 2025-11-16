@@ -53,6 +53,14 @@
             title="Adicionar ao carrinho">
             🛒 Adicionar ao Carrinho
           </button>
+          <div *ngIf="!isAdmin && cd.id" class="feedback-buttons">
+            <button class="btn-feedback like" (click)="giveFeedback(cd.id, true)" title="Gostei">
+              👍
+            </button>
+            <button class="btn-feedback dislike" (click)="giveFeedback(cd.id, false)" title="Não gostei">
+              👎
+            </button>
+          </div>
         </div>
       </div>
       

@@ -125,4 +125,36 @@
       </div>
     </div>
   </div>
+
+  <!-- RNF0044 - Recomendações Personalizadas -->
+  <div class="recommendations-section" *ngIf="userRole === 'CLIENT'">
+    <div class="recommendations-card">
+      <div class="recommendations-header">
+        <div class="recommendations-icon">🤖</div>
+        <h2>Recomendados para Você</h2>
+        <p class="recommendations-subtitle">Baseado no seu histórico de compras e preferências</p>
+      </div>
+
+      <div *ngIf="loadingRecommendations" class="recommendations-loading">
+        <p>Carregando recomendações...</p>
+      </div>
+
+      <div *ngIf="!loadingRecommendations && recommendations.length > 0" class="recommendations-grid">
+        <div *ngFor="let rec of recommendations" class="recommendation-item" routerLink="/app/products">
+          <div class="recommendation-badge">⭐ Score: {{ rec.score }}</div>
+          <div class="recommendation-icon">💿</div>
+          <h3>{{ rec.titulo }}</h3>
+          <p class="recommendation-artist">{{ rec.artista }}</p>
+          <p class="recommendation-price">{{ formatCurrency(rec.valorVenda) }}</p>
+          <div class="recommendation-reasons">
+            <small *ngFor="let reason of rec.reasons.slice(0, 2)">{{ reason }}</small>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!loadingRecommendations && recommendations.length === 0" class="recommendations-empty">
+        <p>Faça algumas compras para receber recomendações personalizadas!</p>
+      </div>
+    </div>
+  </div>
 </div>

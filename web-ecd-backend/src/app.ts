@@ -10,6 +10,9 @@ import returnsRoutes from "./routes/returns.routes";
 import cartRoutes from "./routes/cart.routes";
 import analysisRoutes from "./routes/analysis.routes";
 import notificationsRoutes from "./routes/notifications.routes";
+import recommendationsRoutes from "./routes/recommendations.routes";
+import chatbotRoutes from "./routes/chatbot.routes";
+import feedbackRoutes from "./routes/feedback.routes";
 import { ClientController } from './controllers/ClientController';
 import { sequelize } from './config/database';
 import { User } from './models/User';
@@ -23,6 +26,7 @@ import { Return } from './models/Return';
 import { ReturnItem } from './models/ReturnItem';
 import { CartItem } from './models/CartItem';
 import { Notification } from './models/Notification';
+import { Feedback } from './models/Feedback';
 
 Order.hasMany(OrderItem, {
   foreignKey: 'orderId',
@@ -94,6 +98,9 @@ app.use("/api/returns", returnsRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/analysis", analysisRoutes);
 app.use("/api/notifications", notificationsRoutes);
+app.use("/api/recommendations", recommendationsRoutes);
+app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/feedback", feedbackRoutes);
 
 app.get('/', (req, res) => {
   res.send('API funcionando 🚀');

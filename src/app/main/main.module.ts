@@ -4,9 +4,10 @@ import { RouterModule } from '@angular/router';
 import { SharedModule } from '../shared/shared.module';
 import { MainComponent } from './main.component';
 import { MainRoutingModule } from './main.routing';
+import { ChatbotModule } from './chatbot/chatbot.module';
 
 @NgModule({
   declarations: [MainComponent],
-  imports: [CommonModule, RouterModule, SharedModule, MainRoutingModule],
+  imports: [CommonModule, RouterModule, SharedModule, MainRoutingModule, ChatbotModule],
 })
 export class MainModule {}

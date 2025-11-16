@@ -3,6 +3,7 @@ import { AuthService, UserRole } from '../../core/auth.service';
 import { AnalysisService } from '../analysis/analysis.service';
 import { OrderService, Order } from '../order/order.service';
 import { Client } from '../clients/clients.service';
+import { RecommendationsService, Recommendation } from '../recommendations/recommendations.service';
 
 @Component({
   selector: 'app-home',
@@ -19,10 +20,14 @@ export class HomeComponent implements OnInit {
   clientRanking: Client['ranking'] | null = null;
   loadingRanking = false;
 
+  recommendations: Recommendation[] = [];
+  loadingRecommendations = false;
+
   constructor(
     private auth: AuthService,
     private analysisService: AnalysisService,
-    private orderService: OrderService
+    private orderService: OrderService,
+    private recommendationsService: RecommendationsService
   ) {}
 
   ngOnInit(): void {
@@ -33,6 +38,7 @@ export class HomeComponent implements OnInit {
       this.loadVendasOntem();
     } else if (this.userRole === 'CLIENT') {
       this.loadClientRanking();
+      this.loadRecommendations();
     }
   }
 
@@ -160,5 +166,22 @@ export class HomeComponent implements OnInit {
       style: 'currency',
       currency: 'BRL'
     }).format(value);
+  }
+
+  private loadRecommendations(): void {
+    const clientId = this.auth.getClientId() || this.auth.getUserId();
+    if (!clientId) return;
+
+    this.loadingRecommendations = true;
+    this.recommendationsService.getPersonalized(clientId, 6).subscribe({
+      next: (data) => {
+        this.recommendations = data.recommendations;
+        this.loadingRecommendations = false;
+      },
+      error: (err) => {
+        console.error('Erro ao carregar recomendações:', err);
+        this.loadingRecommendations = false;
+      }
+    });
   }
 }

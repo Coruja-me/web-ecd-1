@@ -5,6 +5,7 @@ import { CartService } from '../cart/cart.service';
 import { faPlus, faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { ClientService, Client } from '../clients/clients.service';
 import { AuthService } from '../../core/auth.service';
+import { FeedbackService } from '../feedback/feedback.service';
 
 @Component({
   selector: 'app-stock',
@@ -27,7 +28,8 @@ export class StockComponent implements OnInit {
     private router: Router,
     private clientsService: ClientService,
     private route: ActivatedRoute,
-    private auth: AuthService
+    private auth: AuthService,
+    private feedbackService: FeedbackService
   ) {}
 
   ngOnInit(): void {
@@ -129,6 +131,23 @@ export class StockComponent implements OnInit {
       valorUnitario: cd.valorVenda,
       quantidade: 1,
       clientId: clientId
+    });
+  }
+
+  giveFeedback(productId: number, liked: boolean): void {
+    const clientId = this.selectedClientId || this.auth.getClientId() || this.auth.getUserId();
+    if (!clientId) {
+      alert('Faça login para dar feedback');
+      return;
+    }
+
+    this.feedbackService.create({ clientId, productId, liked }).subscribe({
+      next: () => {
+        // Feedback salvo com sucesso (silencioso)
+      },
+      error: (err) => {
+        console.error('Erro ao salvar feedback:', err);
+      }
     });
   }
 }
