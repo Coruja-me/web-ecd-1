@@ -286,5 +286,209 @@ export const SalesAnalysisController = {
       res.status(500).json({ message: 'Erro ao obter resumo de vendas', error });
     }
   },
+
+  /**
+   * Obter vendas de produtos agrupadas por data
+   * GET /api/analysis/products-by-date?startDate=2024-01-01&endDate=2024-12-31
+   */
+  async getProductsByDate(req: Request, res: Response) {
+    try {
+      const { startDate, endDate } = req.query;
+
+      if (!startDate || !endDate) {
+        return res.status(400).json({
+          message: 'Parâmetros startDate e endDate são obrigatórios (formato: YYYY-MM-DD)',
+        });
+      }
+
+      const start = new Date(startDate as string);
+      const end = new Date(endDate as string);
+      end.setHours(23, 59, 59, 999);
+
+      const orderItems = await OrderItem.findAll({
+        where: {
+          createdAt: {
+            [Op.between]: [start, end],
+          },
+        },
+        include: [
+          {
+            model: Order,
+            as: 'order',
+            where: {
+              status: {
+                [Op.notIn]: ['CANCELADO', 'REPROVADA'],
+              },
+            },
+            required: true,
+          },
+          {
+            model: Product,
+            as: 'product',
+            required: true,
+          },
+        ],
+        order: [['createdAt', 'ASC']],
+      });
+
+      // Criar um mapa de datas únicas
+      const datesSet = new Set<string>();
+      const productMap: Record<number, {
+        productId: number;
+        titulo: string;
+        artista: string;
+        categoria: string;
+        salesByDate: Record<string, number>;
+      }> = {};
+
+      orderItems.forEach((item: any) => {
+        const productId = item.productId;
+        const product = item.product;
+        const saleDate = new Date(item.createdAt).toISOString().split('T')[0];
+        
+        datesSet.add(saleDate);
+
+        if (!productMap[productId]) {
+          productMap[productId] = {
+            productId,
+            titulo: product?.titulo || item.titulo,
+            artista: product?.artista || '',
+            categoria: product?.categoria || '',
+            salesByDate: {},
+          };
+        }
+
+        if (!productMap[productId].salesByDate[saleDate]) {
+          productMap[productId].salesByDate[saleDate] = 0;
+        }
+
+        productMap[productId].salesByDate[saleDate] += Number(item.quantidade);
+      });
+
+      // Ordenar datas
+      const dates = Array.from(datesSet).sort();
+
+      // Criar array de produtos com dados por data
+      const products = Object.values(productMap).map(product => ({
+        productId: product.productId,
+        titulo: product.titulo,
+        artista: product.artista,
+        categoria: product.categoria,
+        salesByDate: dates.map(date => ({
+          date,
+          quantity: product.salesByDate[date] || 0,
+        })),
+      }));
+
+      res.json({
+        period: {
+          startDate: start.toISOString().split('T')[0],
+          endDate: end.toISOString().split('T')[0],
+        },
+        dates,
+        products,
+      });
+    } catch (error) {
+      console.error('Erro ao obter vendas de produtos por data:', error);
+      res.status(500).json({ message: 'Erro ao obter vendas de produtos por data', error });
+    }
+  },
+
+  /**
+   * Obter vendas de categorias agrupadas por data
+   * GET /api/analysis/categories-by-date?startDate=2024-01-01&endDate=2024-12-31
+   */
+  async getCategoriesByDate(req: Request, res: Response) {
+    try {
+      const { startDate, endDate } = req.query;
+
+      if (!startDate || !endDate) {
+        return res.status(400).json({
+          message: 'Parâmetros startDate e endDate são obrigatórios (formato: YYYY-MM-DD)',
+        });
+      }
+
+      const start = new Date(startDate as string);
+      const end = new Date(endDate as string);
+      end.setHours(23, 59, 59, 999);
+
+      const orderItems = await OrderItem.findAll({
+        where: {
+          createdAt: {
+            [Op.between]: [start, end],
+          },
+        },
+        include: [
+          {
+            model: Order,
+            as: 'order',
+            where: {
+              status: {
+                [Op.notIn]: ['CANCELADO', 'REPROVADA'],
+              },
+            },
+            required: true,
+          },
+          {
+            model: Product,
+            as: 'product',
+            required: true,
+          },
+        ],
+        order: [['createdAt', 'ASC']],
+      });
+
+      // Criar um mapa de datas únicas
+      const datesSet = new Set<string>();
+      const categoryMap: Record<string, {
+        categoria: string;
+        salesByDate: Record<string, number>;
+      }> = {};
+
+      orderItems.forEach((item: any) => {
+        const categoria = item.product?.categoria || 'Sem categoria';
+        const saleDate = new Date(item.createdAt).toISOString().split('T')[0];
+        
+        datesSet.add(saleDate);
+
+        if (!categoryMap[categoria]) {
+          categoryMap[categoria] = {
+            categoria,
+            salesByDate: {},
+          };
+        }
+
+        if (!categoryMap[categoria].salesByDate[saleDate]) {
+          categoryMap[categoria].salesByDate[saleDate] = 0;
+        }
+
+        categoryMap[categoria].salesByDate[saleDate] += Number(item.subtotal);
+      });
+
+      // Ordenar datas
+      const dates = Array.from(datesSet).sort();
+
+      // Criar array de categorias com dados por data
+      const categories = Object.values(categoryMap).map(category => ({
+        categoria: category.categoria,
+        salesByDate: dates.map(date => ({
+          date,
+          value: category.salesByDate[date] || 0,
+        })),
+      }));
+
+      res.json({
+        period: {
+          startDate: start.toISOString().split('T')[0],
+          endDate: end.toISOString().split('T')[0],
+        },
+        dates,
+        categories,
+      });
+    } catch (error) {
+      console.error('Erro ao obter vendas de categorias por data:', error);
+      res.status(500).json({ message: 'Erro ao obter vendas de categorias por data', error });
+    }
+  },
 };
 

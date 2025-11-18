@@ -54,6 +54,43 @@ export interface SalesSummary {
   };
 }
 
+export interface ProductSalesByDate {
+  productId: number;
+  titulo: string;
+  artista: string;
+  categoria: string;
+  salesByDate: Array<{
+    date: string;
+    quantity: number;
+  }>;
+}
+
+export interface ProductsByDateResponse {
+  period: {
+    startDate: string;
+    endDate: string;
+  };
+  dates: string[];
+  products: ProductSalesByDate[];
+}
+
+export interface CategorySalesByDate {
+  categoria: string;
+  salesByDate: Array<{
+    date: string;
+    value: number;
+  }>;
+}
+
+export interface CategoriesByDateResponse {
+  period: {
+    startDate: string;
+    endDate: string;
+  };
+  dates: string[];
+  categories: CategorySalesByDate[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -93,6 +130,28 @@ export class AnalysisService {
     if (endDate) params = params.set('endDate', endDate);
     
     return this.http.get<SalesSummary>(`${this.API_URL}/summary`, { params });
+  }
+
+  /**
+   * Obter vendas de produtos agrupadas por data
+   */
+  getProductsByDate(startDate: string, endDate: string): Observable<ProductsByDateResponse> {
+    const params = new HttpParams()
+      .set('startDate', startDate)
+      .set('endDate', endDate);
+    
+    return this.http.get<ProductsByDateResponse>(`${this.API_URL}/products-by-date`, { params });
+  }
+
+  /**
+   * Obter vendas de categorias agrupadas por data
+   */
+  getCategoriesByDate(startDate: string, endDate: string): Observable<CategoriesByDateResponse> {
+    const params = new HttpParams()
+      .set('startDate', startDate)
+      .set('endDate', endDate);
+    
+    return this.http.get<CategoriesByDateResponse>(`${this.API_URL}/categories-by-date`, { params });
   }
 }
 

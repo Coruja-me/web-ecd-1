@@ -17,6 +17,7 @@
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.9.7",
     "node-cron": "^4.2.1",
+    "openai": "^6.9.1",
     "sequelize": "^6.37.3"
   },
   "devDependencies": {
