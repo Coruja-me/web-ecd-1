@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Observable } from "rxjs";
 
 export interface Feedback {
   id?: number;
@@ -12,14 +12,14 @@ export interface Feedback {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root"
 })
 export class FeedbackService {
-  private apiUrl = 'http://localhost:3000/api/feedback';
+  private apiUrl = "http://localhost:3000/api/feedback";
 
   constructor(private http: HttpClient) {}
 
-  create(feedback: Omit<Feedback, 'id' | 'createdAt' | 'updatedAt'>): Observable<Feedback> {
+  create(feedback: Omit<Feedback, "id" | "createdAt" | "updatedAt">): Observable<Feedback> {
     return this.http.post<Feedback>(this.apiUrl, feedback);
   }
 

@@ -1,19 +1,19 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { tap, catchError } from 'rxjs/operators';
-import { Observable, of } from 'rxjs';
-import { UserData, UserRole } from '../shared/interface/auth/user.interface';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Router } from "@angular/router";
+import { tap, catchError } from "rxjs/operators";
+import { Observable, of } from "rxjs";
+import { UserData, UserRole } from "../shared/interface/auth/user.interface";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AuthService {
-  private apiUrl = 'http://localhost:3000/api/auth';
-  private tokenKey = 'token';
-  private roleKey = 'role';
-  private nomeKey = 'nome';
-  private userIdKey = 'userId';
-  private clientIdKey = 'clientId';
-  private userEmailKey = 'userEmail';
+  private apiUrl = "http://localhost:3000/api/auth";
+  private tokenKey = "token";
+  private roleKey = "role";
+  private nomeKey = "nome";
+  private userIdKey = "userId";
+  private clientIdKey = "clientId";
+  private userEmailKey = "userEmail";
   private currentUser: UserData | null = null;
 
   constructor(
@@ -26,7 +26,7 @@ export class AuthService {
   login(email: string, senha: string): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/login`, { email, senha }).pipe(
       tap(res => {
-        console.log('Response from login:', res);
+        console.log("Response from login:", res);
         const user: UserData = {
           token: res.token,
           role: res.role,
@@ -35,49 +35,49 @@ export class AuthService {
           clientId: res.clientId || null,
           email: res.email
         };
-        console.log('Setting user data:', user);
+        console.log("Setting user data:", user);
         this.setUserData(user);
-        this.redirectAfterLogin(user.role);
+        this.redirectAfterLogin();
       }),
       catchError(err => {
-        console.error('Erro no login:', err);
+        console.error("Erro no login:", err);
         throw err;
       })
     );
   }
 
-  private redirectAfterLogin(role: UserRole): void {
-    this.router.navigate(['/app/home']);
+  private redirectAfterLogin(): void {
+    this.router.navigate(["/app/home"]);
   }
 
   private setUserData(user: UserData): void {
-    console.log('Setting user data with:', JSON.stringify(user, null, 2)); // DEBUG
+    console.log("Setting user data with:", JSON.stringify(user, null, 2)); // DEBUG
     localStorage.setItem(this.tokenKey, user.token);
     localStorage.setItem(this.roleKey, user.role);
     if (user.nome) {
       localStorage.setItem(this.nomeKey, user.nome);
     }
     if (user.userId !== undefined && user.userId !== null) {
-      console.log('Storing userId:', user.userId, 'type:', typeof user.userId); // DEBUG
+      console.log("Storing userId:", user.userId, "type:", typeof user.userId); // DEBUG
       localStorage.setItem(this.userIdKey, user.userId.toString());
       const stored = localStorage.getItem(this.userIdKey);
-      console.log('Verified userId in localStorage:', stored); // DEBUG
+      console.log("Verified userId in localStorage:", stored); // DEBUG
     } else {
-      console.warn('No userId found in user data:', user);
+      console.warn("No userId found in user data:", user);
     }
     if (user.clientId !== undefined && user.clientId !== null) {
-      console.log('Storing clientId:', user.clientId, 'type:', typeof user.clientId); // DEBUG
+      console.log("Storing clientId:", user.clientId, "type:", typeof user.clientId); // DEBUG
       localStorage.setItem(this.clientIdKey, user.clientId.toString());
-      console.log('clientId saved to localStorage:', user.clientId);
+      console.log("clientId saved to localStorage:", user.clientId);
     } else {
-      console.warn('No clientId found in user data (may be normal for ADMIN role)');
+      console.warn("No clientId found in user data (may be normal for ADMIN role)");
     }
 
     if (user.email) {
       localStorage.setItem(this.userEmailKey, user.email);
-      console.log('Email saved to localStorage:', user.email);
+      console.log("Email saved to localStorage:", user.email);
     } else {
-      console.warn('No email found in user data');
+      console.warn("No email found in user data");
     }
     this.currentUser = user;
   }
@@ -121,7 +121,7 @@ export class AuthService {
 
   logout(): void {
     this.clearStorage();
-    this.router.navigate(['/login']);
+    this.router.navigate(["/login"]);
   }
 
   private clearStorage(): void {
@@ -152,12 +152,12 @@ export class AuthService {
 
 
   isAdmin(): boolean {
-    return this.getRole() === 'ADMIN';
+    return this.getRole() === "ADMIN";
   }
 
 
   isClient(): boolean {
-    return this.getRole() === 'CLIENT';
+    return this.getRole() === "CLIENT";
   }
 
 
@@ -170,17 +170,17 @@ export class AuthService {
     try {
       const userIdStr = localStorage.getItem(this.userIdKey);
       if (!userIdStr) {
-        console.warn('userId not found in localStorage');
+        console.warn("userId not found in localStorage");
         return null;
       }
       const userId = parseInt(userIdStr);
       if (isNaN(userId)) {
-        console.warn('Invalid userId in localStorage:', userIdStr);
+        console.warn("Invalid userId in localStorage:", userIdStr);
         return null;
       }
       return userId;
     } catch (error) {
-      console.error('Error getting userId:', error);
+      console.error("Error getting userId:", error);
       return null;
     }
   }
@@ -194,12 +194,12 @@ export class AuthService {
       }
       const clientId = parseInt(clientIdStr);
       if (isNaN(clientId)) {
-        console.warn('Invalid clientId in localStorage:', clientIdStr);
+        console.warn("Invalid clientId in localStorage:", clientIdStr);
         return null;
       }
       return clientId;
     } catch (error) {
-      console.error('Error getting clientId:', error);
+      console.error("Error getting clientId:", error);
       return null;
     }
   }

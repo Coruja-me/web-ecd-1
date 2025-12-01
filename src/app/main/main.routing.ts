@@ -1,83 +1,83 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
-import { MainComponent } from './main.component';
-import { AuthGuard } from '../core/auth.guard';
+import { NgModule } from "@angular/core";
+import { RouterModule, Routes } from "@angular/router";
+import { MainComponent } from "./main.component";
+import { AuthGuard } from "../core/auth.guard";
 
 
 const routes: Routes = [
   {
-    path: '',
+    path: "",
     component: MainComponent,
     children: [
 
-      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      { path: "", redirectTo: "home", pathMatch: "full" },
 
       {
-        path: 'home',
+        path: "home",
         loadChildren: () =>
-          import('./home/home.module').then(m => m.HomeModule),
-        data: { title: 'Início' }
+          import("./home/home.module").then(m => m.HomeModule),
+        data: { title: "Início" }
       },
 
       {
-        path: 'clients',
+        path: "clients",
         loadChildren: () =>
-          import('./clients/clients.module').then(m => m.ClientsModule),
+          import("./clients/clients.module").then(m => m.ClientsModule),
         canActivate: [AuthGuard],
-        data: { role: 'ADMIN', title: 'Clientes' }
+        data: { role: "ADMIN", title: "Clientes" }
       },
 
       {
-        path: 'stock',
+        path: "stock",
         loadChildren: () =>
-          import('./stock/stock.module').then(m => m.StockModule),
+          import("./stock/stock.module").then(m => m.StockModule),
         canActivate: [AuthGuard],
-        data: { role: 'ADMIN', title: 'Estoque' }
+        data: { role: "ADMIN", title: "Estoque" }
       },
 
       {
-        path: 'orders',
+        path: "orders",
         loadChildren: () =>
-          import('./order/order.module').then(m => m.OrderModule),
+          import("./order/order.module").then(m => m.OrderModule),
         canActivate: [AuthGuard],
-        data: { title: 'Pedidos' }
+        data: { title: "Pedidos" }
       },
 
       {
-        path: 'cart',
+        path: "cart",
         loadChildren: () =>
-          import('./cart/cart.module').then(m => m.CartModule),
-        data: { title: 'Carrinho' }
+          import("./cart/cart.module").then(m => m.CartModule),
+        data: { title: "Carrinho" }
       },
 
       {
-        path: 'profile',
+        path: "profile",
         loadChildren: () =>
-          import('./clients/clients.module').then(m => m.ClientsModule),
-        data: { title: 'Perfil', profileMode: true }
+          import("./clients/clients.module").then(m => m.ClientsModule),
+        data: { title: "Perfil", profileMode: true }
       },
 
       {
-        path: 'products',
+        path: "products",
         loadChildren: () =>
-          import('./stock/stock.module').then(m => m.StockModule),
-        data: { title: 'Produtos', readonly: true }
+          import("./stock/stock.module").then(m => m.StockModule),
+        data: { title: "Produtos", readonly: true }
       },
 
       {
-        path: 'analysis',
+        path: "analysis",
         loadChildren: () =>
-          import('./analysis/analysis.module').then(m => m.AnalysisModule),
+          import("./analysis/analysis.module").then(m => m.AnalysisModule),
         canActivate: [AuthGuard],
-        data: { role: 'ADMIN', title: 'Análise de Vendas' }
+        data: { role: "ADMIN", title: "Análise de Vendas" }
       },
 
       {
-        path: 'notifications',
+        path: "notifications",
         loadChildren: () =>
-          import('./notifications/notifications.module').then(m => m.NotificationsModule),
+          import("./notifications/notifications.module").then(m => m.NotificationsModule),
         canActivate: [AuthGuard],
-        data: { title: 'Notificações' }
+        data: { title: "Notificações" }
       },
     ],
   },

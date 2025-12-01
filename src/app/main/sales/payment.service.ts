@@ -1,8 +1,8 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { CreditCard, PaymentMethod } from '../../shared/model/sales/sales';
+import { Injectable } from "@angular/core";
+import { BehaviorSubject } from "rxjs";
+import { CreditCard, PaymentMethod } from "../../shared/model/sales/sales";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class PaymentService {
   private creditCardsSubject = new BehaviorSubject<CreditCard[]>([]);
   public creditCards$ = this.creditCardsSubject.asObservable();
@@ -13,7 +13,7 @@ export class PaymentService {
 
   private loadCreditCards(): void {
 
-    const saved = localStorage.getItem('credit_cards');
+    const saved = localStorage.getItem("credit_cards");
     if (saved) {
       try {
         const cards = JSON.parse(saved);
@@ -25,16 +25,16 @@ export class PaymentService {
   }
 
   private saveCreditCards(): void {
-    localStorage.setItem('credit_cards', JSON.stringify(this.creditCardsSubject.value));
+    localStorage.setItem("credit_cards", JSON.stringify(this.creditCardsSubject.value));
   }
 
   getCreditCardsByClient(clientId: number): CreditCard[] {
-    return this.creditCardsSubject.value.filter(card => 
+    return this.creditCardsSubject.value.filter(card =>
       card.clientId === clientId && card.isActive
     );
   }
 
-  addCreditCard(card: Omit<CreditCard, 'id'>): CreditCard {
+  addCreditCard(card: Omit<CreditCard, "id">): CreditCard {
     const newCard: CreditCard = {
       ...card,
       id: this.generateCardId(),
@@ -52,7 +52,7 @@ export class PaymentService {
   updateCreditCard(card: CreditCard): boolean {
     const cards = this.creditCardsSubject.value;
     const index = cards.findIndex(c => c.id === card.id);
-    
+
     if (index !== -1) {
       cards[index] = card;
       this.creditCardsSubject.next([...cards]);
@@ -66,7 +66,7 @@ export class PaymentService {
   deleteCreditCard(cardId: number): boolean {
     const cards = this.creditCardsSubject.value;
     const index = cards.findIndex(c => c.id === cardId);
-    
+
     if (index !== -1) {
       cards[index].isActive = false;
       this.creditCardsSubject.next([...cards]);
@@ -99,19 +99,19 @@ export class PaymentService {
 
   validateCreditCard(card: Partial<CreditCard>): { valid: boolean; error?: string } {
     if (!card.cardNumber || !this.validateCardNumber(card.cardNumber)) {
-      return { valid: false, error: 'Número do cartão inválido' };
+      return { valid: false, error: "Número do cartão inválido" };
     }
 
     if (!card.cardHolder || card.cardHolder.trim().length < 3) {
-      return { valid: false, error: 'Nome do portador inválido' };
+      return { valid: false, error: "Nome do portador inválido" };
     }
 
     if (!card.expiryDate || !this.validateExpiryDate(card.expiryDate)) {
-      return { valid: false, error: 'Data de validade inválida' };
+      return { valid: false, error: "Data de validade inválida" };
     }
 
     if (!card.cvv || !this.validateCVV(card.cvv)) {
-      return { valid: false, error: 'CVV inválido' };
+      return { valid: false, error: "CVV inválido" };
     }
 
     return { valid: true };
@@ -119,7 +119,7 @@ export class PaymentService {
 
   private validateCardNumber(cardNumber: string): boolean {
 
-    const cleanNumber = cardNumber.replace(/\D/g, '');
+    const cleanNumber = cardNumber.replace(/\D/g, "");
 
     if (cleanNumber.length < 13 || cleanNumber.length > 19) {
       return false;
@@ -151,7 +151,7 @@ export class PaymentService {
       return false;
     }
 
-    const [month, year] = expiryDate.split('/');
+    const [month, year] = expiryDate.split("/");
     const expiry = new Date(2000 + parseInt(year), parseInt(month) - 1);
     const now = new Date();
 
@@ -159,7 +159,7 @@ export class PaymentService {
   }
 
   private validateCVV(cvv: string): boolean {
-    const cleanCVV = cvv.replace(/\D/g, '');
+    const cleanCVV = cvv.replace(/\D/g, "");
     return cleanCVV.length === 3 || cleanCVV.length === 4;
   }
 
@@ -179,7 +179,7 @@ export class PaymentService {
         if (totalAmount > 1000 && Math.random() < 0.1) {
           resolve({
             success: false,
-            error: 'Pagamento rejeitado pela operadora'
+            error: "Pagamento rejeitado pela operadora"
           });
         } else {
           resolve({
@@ -198,16 +198,16 @@ export class PaymentService {
   }
 
   formatCardNumber(cardNumber: string): string {
-    const cleanNumber = cardNumber.replace(/\D/g, '');
-    return cleanNumber.replace(/(\d{4})(?=\d)/g, '$1 ');
+    const cleanNumber = cardNumber.replace(/\D/g, "");
+    return cleanNumber.replace(/(\d{4})(?=\d)/g, "$1 ");
   }
 
   maskCardNumber(cardNumber: string): string {
-    const cleanNumber = cardNumber.replace(/\D/g, '');
-    if (cleanNumber.length < 8) return '****';
-    
+    const cleanNumber = cardNumber.replace(/\D/g, "");
+    if (cleanNumber.length < 8) return "****";
+
     const lastFour = cleanNumber.slice(-4);
-    const masked = '*'.repeat(cleanNumber.length - 4);
+    const masked = "*".repeat(cleanNumber.length - 4);
     return `${masked}${lastFour}`;
   }
 }

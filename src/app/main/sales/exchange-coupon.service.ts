@@ -1,11 +1,11 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { ExchangeCoupon } from '../../shared/model/sales/exchange-coupon';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Observable } from "rxjs";
+import { ExchangeCoupon } from "../../shared/model/sales/exchange-coupon";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class ExchangeCouponService {
-  private readonly API_URL = 'http://localhost:3000/api/exchange-coupons';
+  private readonly API_URL = "http://localhost:3000/api/exchange-coupons";
 
   constructor(private http: HttpClient) {}
 

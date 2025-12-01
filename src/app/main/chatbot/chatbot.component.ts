@@ -1,16 +1,16 @@
-import { Component, OnInit } from '@angular/core';
-import { AuthService } from '../../core/auth.service';
-import { ChatMessage } from 'src/app/shared/interface/chatbot/chatbot.interface';
-import { ChatbotService } from './chatbot.service';
+import { Component, OnInit } from "@angular/core";
+import { AuthService } from "../../core/auth.service";
+import { ChatMessage } from "src/app/shared/interface/chatbot/chatbot.interface";
+import { ChatbotService } from "./chatbot.service";
 
 @Component({
-  selector: 'app-chatbot',
-  templateUrl: './chatbot.component.html',
-  styleUrls: ['./chatbot.component.scss']
+  selector: "app-chatbot",
+  templateUrl: "./chatbot.component.html",
+  styleUrls: ["./chatbot.component.scss"]
 })
 export class ChatbotComponent implements OnInit {
   messages: ChatMessage[] = [];
-  currentMessage = '';
+  currentMessage = "";
   loading = false;
   isOpen = false;
 
@@ -20,7 +20,7 @@ export class ChatbotComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.addBotMessage('Olá! Sou seu assistente virtual. Posso ajudar com recomendações de CDs, informações sobre produtos e muito mais. Como posso ajudar?');
+    this.addBotMessage("Olá! Sou seu assistente virtual. Posso ajudar com recomendações de CDs, informações sobre produtos e muito mais. Como posso ajudar?");
   }
 
   toggleChat(): void {
@@ -32,14 +32,14 @@ export class ChatbotComponent implements OnInit {
 
     const userMessage: ChatMessage = {
       message: this.currentMessage,
-      response: '',
+      response: "",
       timestamp: new Date().toISOString(),
       isUser: true
     };
 
     this.messages.push(userMessage);
     const messageToSend = this.currentMessage;
-    this.currentMessage = '';
+    this.currentMessage = "";
     this.loading = true;
 
     const clientId = this.auth.getClientId() || this.auth.getUserId();
@@ -48,7 +48,7 @@ export class ChatbotComponent implements OnInit {
     this.chatbotService.sendMessage(messageToSend, clientIdOrUndefined).subscribe({
       next: (response) => {
         const botMessage: ChatMessage = {
-          message: '',
+          message: "",
           response: response.response,
           timestamp: response.timestamp,
           isUser: false
@@ -58,10 +58,10 @@ export class ChatbotComponent implements OnInit {
         this.scrollToBottom();
       },
       error: (err) => {
-        console.error('Erro no chatbot:', err);
+        console.error("Erro no chatbot:", err);
         const errorMessage: ChatMessage = {
-          message: '',
-          response: 'Desculpe, ocorreu um erro. Tente novamente.',
+          message: "",
+          response: "Desculpe, ocorreu um erro. Tente novamente.",
           timestamp: new Date().toISOString(),
           isUser: false
         };
@@ -73,7 +73,7 @@ export class ChatbotComponent implements OnInit {
 
   private addBotMessage(text: string): void {
     this.messages.push({
-      message: '',
+      message: "",
       response: text,
       timestamp: new Date().toISOString(),
       isUser: false
@@ -82,7 +82,7 @@ export class ChatbotComponent implements OnInit {
 
   private scrollToBottom(): void {
     setTimeout(() => {
-      const chatContainer = document.querySelector('.chat-messages');
+      const chatContainer = document.querySelector(".chat-messages");
       if (chatContainer) {
         chatContainer.scrollTop = chatContainer.scrollHeight;
       }
@@ -91,7 +91,7 @@ export class ChatbotComponent implements OnInit {
 
   formatTime(timestamp: string): string {
     const date = new Date(timestamp);
-    return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   }
 }
 

@@ -1,11 +1,11 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { Exchange, CreateExchangeRequest, ExchangeStatus } from '../../shared/model/sales/exchange';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Observable } from "rxjs";
+import { Exchange, CreateExchangeRequest, ExchangeStatus } from "../../shared/model/sales/exchange";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class ExchangeService {
-  private readonly API_URL = 'http://localhost:3000/api/exchanges';
+  private readonly API_URL = "http://localhost:3000/api/exchanges";
 
   constructor(private http: HttpClient) {}
 
@@ -34,15 +34,15 @@ export class ExchangeService {
   }
 
   approve(id: number, observacoes?: string): Observable<Exchange> {
-    return this.updateStatus(id, 'APROVADA', observacoes);
+    return this.updateStatus(id, "APROVADA", observacoes);
   }
 
   reject(id: number, observacoes?: string): Observable<Exchange> {
-    return this.updateStatus(id, 'NEGADA', observacoes);
+    return this.updateStatus(id, "NEGADA", observacoes);
   }
 
   cancel(id: number, observacoes?: string): Observable<Exchange> {
-    return this.updateStatus(id, 'CANCELADA', observacoes);
+    return this.updateStatus(id, "CANCELADA", observacoes);
   }
 
   confirmReceived(id: number): Observable<Exchange> {

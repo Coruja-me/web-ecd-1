@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { CartService, CartItem } from '../cart.service';
-import { StockService } from '../../stock/stock.service';
-import { ClientService } from '../../clients/clients.service';
-import { AuthService } from '../../../core/auth.service';
+import { Component, OnInit } from "@angular/core";
+import { Router } from "@angular/router";
+import { CartService, CartItem } from "../cart.service";
+import { StockService } from "../../stock/stock.service";
+import { ClientService } from "../../clients/clients.service";
+import { AuthService } from "../../../core/auth.service";
 
 @Component({
-  selector: 'app-cart',
-  templateUrl: './cart.component.html',
-  styleUrls: ['./cart.component.scss'],
+  selector: "app-cart",
+  templateUrl: "./cart.component.html",
+  styleUrls: ["./cart.component.scss"],
 })
 export class CartComponent implements OnInit {
   state = this.cart.get();
@@ -25,7 +25,7 @@ export class CartComponent implements OnInit {
     this.cart.clearCoupons();
     this.resolveClientFromEmail();
     this.refresh();
-    
+
     const clientId = this.cart.selectedClientId;
     if (clientId) {
       this.loadCartFromDatabase(clientId);
@@ -38,7 +38,7 @@ export class CartComponent implements OnInit {
         this.refresh();
       },
       error: (err) => {
-        console.error('Erro ao carregar carrinho do banco:', err);
+        console.error("Erro ao carregar carrinho do banco:", err);
       }
     });
   }
@@ -85,7 +85,7 @@ export class CartComponent implements OnInit {
 
   goCheckout(): void {
     this.cart.clearCoupons();
-    this.router.navigate(['/app/cart/checkout']);
+    this.router.navigate(["/app/cart/checkout"]);
   }
 
   clear(): void {
@@ -99,7 +99,7 @@ export class CartComponent implements OnInit {
   }
 
   private resolveClientFromEmail(): void {
-    const email = localStorage.getItem('userEmail');
+    const email = localStorage.getItem("userEmail");
     if (!email) return;
 
     this.clientsService.getAll().subscribe({

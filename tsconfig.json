@@ -21,7 +21,8 @@
     "lib": [
       "ES2022",
       "dom"
-    ]
+    ],
+    "strictBindCallApply": false
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

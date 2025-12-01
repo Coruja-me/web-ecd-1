@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable } from "@angular/core";
+import { HttpClient, HttpParams } from "@angular/common/http";
+import { Observable } from "rxjs";
 
 export interface ProductSales {
   productId: number;
@@ -92,10 +92,10 @@ export interface CategoriesByDateResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root"
 })
 export class AnalysisService {
-  private readonly API_URL = 'http://localhost:3000/api/analysis';
+  private readonly API_URL = "http://localhost:3000/api/analysis";
 
   constructor(private http: HttpClient) {}
 
@@ -104,9 +104,9 @@ export class AnalysisService {
    */
   compareProductsByDateRange(startDate: string, endDate: string): Observable<ProductsAnalysisResponse> {
     const params = new HttpParams()
-      .set('startDate', startDate)
-      .set('endDate', endDate);
-    
+      .set("startDate", startDate)
+      .set("endDate", endDate);
+
     return this.http.get<ProductsAnalysisResponse>(`${this.API_URL}/products`, { params });
   }
 
@@ -115,9 +115,9 @@ export class AnalysisService {
    */
   compareCategoriesByDateRange(startDate: string, endDate: string): Observable<CategoriesAnalysisResponse> {
     const params = new HttpParams()
-      .set('startDate', startDate)
-      .set('endDate', endDate);
-    
+      .set("startDate", startDate)
+      .set("endDate", endDate);
+
     return this.http.get<CategoriesAnalysisResponse>(`${this.API_URL}/categories`, { params });
   }
 
@@ -126,9 +126,9 @@ export class AnalysisService {
    */
   getSalesSummary(startDate?: string, endDate?: string): Observable<SalesSummary> {
     let params = new HttpParams();
-    if (startDate) params = params.set('startDate', startDate);
-    if (endDate) params = params.set('endDate', endDate);
-    
+    if (startDate) params = params.set("startDate", startDate);
+    if (endDate) params = params.set("endDate", endDate);
+
     return this.http.get<SalesSummary>(`${this.API_URL}/summary`, { params });
   }
 
@@ -137,9 +137,9 @@ export class AnalysisService {
    */
   getProductsByDate(startDate: string, endDate: string): Observable<ProductsByDateResponse> {
     const params = new HttpParams()
-      .set('startDate', startDate)
-      .set('endDate', endDate);
-    
+      .set("startDate", startDate)
+      .set("endDate", endDate);
+
     return this.http.get<ProductsByDateResponse>(`${this.API_URL}/products-by-date`, { params });
   }
 
@@ -148,9 +148,9 @@ export class AnalysisService {
    */
   getCategoriesByDate(startDate: string, endDate: string): Observable<CategoriesByDateResponse> {
     const params = new HttpParams()
-      .set('startDate', startDate)
-      .set('endDate', endDate);
-    
+      .set("startDate", startDate)
+      .set("endDate", endDate);
+
     return this.http.get<CategoriesByDateResponse>(`${this.API_URL}/categories-by-date`, { params });
   }
 }

@@ -33,14 +33,14 @@ export interface ReturnItem {
   };
 }
 
-export type ReturnStatus = 
-  | 'PENDENTE'
-  | 'APROVADA'
-  | 'NEGADA'
-  | 'RECEBIDA'
-  | 'PROCESSANDO'
-  | 'CONCLUIDA'
-  | 'CANCELADA';
+export type ReturnStatus =
+  | "PENDENTE"
+  | "APROVADA"
+  | "NEGADA"
+  | "RECEBIDA"
+  | "PROCESSANDO"
+  | "CONCLUIDA"
+  | "CANCELADA";
 
 export interface CreateReturnRequest {
   orderId: number;

@@ -1,12 +1,13 @@
-import { Component, OnInit } from '@angular/core';
-import { AnalysisService, ProductSales, CategorySales, SalesSummary, ProductSalesByDate, CategorySalesByDate } from './analysis.service';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
+/* eslint-disable @typescript-eslint/unbound-method */
+import { Component, OnInit } from "@angular/core";
+import { AnalysisService, ProductSales, CategorySales, SalesSummary, ProductSalesByDate, CategorySalesByDate } from "./analysis.service";
+import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { ChartConfiguration, ChartData, ChartType } from "chart.js";
 
 @Component({
-  selector: 'app-analysis',
-  templateUrl: './analysis.component.html',
-  styleUrls: ['./analysis.component.scss']
+  selector: "app-analysis",
+  templateUrl: "./analysis.component.html",
+  styleUrls: ["./analysis.component.scss"]
 })
 export class AnalysisComponent implements OnInit {
   dateForm!: FormGroup;
@@ -19,22 +20,22 @@ export class AnalysisComponent implements OnInit {
   summaryData: SalesSummary | null = null;
   loading = false;
   error: string | null = null;
-  activeTab: 'summary' | 'products' | 'categories' = 'summary';
+  activeTab: "summary" | "products" | "categories" = "summary";
   currentPeriod: { startDate: string; endDate: string } | null = null;
   formInitialized = false;
 
-  public chartType: ChartType = 'line';
-  public chartData: ChartData<'line'> = {
+  public chartType: ChartType = "line";
+  public chartData: ChartData<"line"> = {
     labels: [],
     datasets: []
   };
-  public chartOptions: ChartConfiguration['options'] = {
+  public chartOptions: ChartConfiguration["options"] = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
         display: true,
-        position: 'top'
+        position: "top"
       },
       tooltip: {
         enabled: true
@@ -57,7 +58,7 @@ export class AnalysisComponent implements OnInit {
       }
     }
   };
-  
+
   constructor(
     private analysisService: AnalysisService,
     private fb: FormBuilder
@@ -79,8 +80,8 @@ export class AnalysisComponent implements OnInit {
 
   formatDate(date: Date): string {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   }
 
@@ -100,16 +101,16 @@ export class AnalysisComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = err.error?.message || 'Erro ao carregar resumo de vendas. Verifique se o backend está rodando.';
+        this.error = err.error?.message || "Erro ao carregar resumo de vendas. Verifique se o backend está rodando.";
         this.loading = false;
       }
     });
 
-    if (this.activeTab === 'products') {
+    if (this.activeTab === "products") {
       this.loadProducts();
     }
 
-    if (this.activeTab === 'categories') {
+    if (this.activeTab === "categories") {
       this.loadCategories();
     }
   }
@@ -128,13 +129,13 @@ export class AnalysisComponent implements OnInit {
         this.productsByDateData = data.products;
         this.productsDates = data.dates;
         this.currentPeriod = data.period;
-        if (this.activeTab === 'products') {
+        if (this.activeTab === "products") {
           this.updateChartFromProducts();
         }
         this.loading = false;
       },
-      error: (err) => {
-        this.error = 'Erro ao carregar análise de produtos';
+      error: () => {
+        this.error = "Erro ao carregar análise de produtos";
         this.loading = false;
       }
     });
@@ -145,7 +146,7 @@ export class AnalysisComponent implements OnInit {
         this.productsData = data.products;
       },
       error: (err) => {
-        console.error('Erro ao carregar dados agregados de produtos:', err);
+        console.error("Erro ao carregar dados agregados de produtos:", err);
       }
     });
   }
@@ -164,13 +165,13 @@ export class AnalysisComponent implements OnInit {
         this.categoriesByDateData = data.categories;
         this.categoriesDates = data.dates;
         this.currentPeriod = data.period;
-        if (this.activeTab === 'categories') {
+        if (this.activeTab === "categories") {
           this.updateChartFromCategories();
         }
         this.loading = false;
       },
-      error: (err) => {
-        this.error = 'Erro ao carregar análise de categorias';
+      error: () => {
+        this.error = "Erro ao carregar análise de categorias";
         this.loading = false;
       }
     });
@@ -181,22 +182,22 @@ export class AnalysisComponent implements OnInit {
         this.categoriesData = data.categories;
       },
       error: (err) => {
-        console.error('Erro ao carregar dados agregados de categorias:', err);
+        console.error("Erro ao carregar dados agregados de categorias:", err);
       }
     });
   }
 
-  setActiveTab(tab: 'summary' | 'products' | 'categories'): void {
+  setActiveTab(tab: "summary" | "products" | "categories"): void {
     this.activeTab = tab;
-    
-    if (tab === 'products') {
+
+    if (tab === "products") {
       if (this.productsByDateData.length === 0) {
         this.loadProducts();
       } else {
         // Atualizar gráfico com dados já carregados
         this.updateChartFromProducts();
       }
-    } else if (tab === 'categories') {
+    } else if (tab === "categories") {
       if (this.categoriesByDateData.length === 0) {
         this.loadCategories();
       } else {
@@ -211,22 +212,22 @@ export class AnalysisComponent implements OnInit {
   }
 
   formatCurrency(value: number): string {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL"
     }).format(value);
   }
 
   formatNumber(value: number): string {
-    return new Intl.NumberFormat('pt-BR').format(value);
+    return new Intl.NumberFormat("pt-BR").format(value);
   }
 
   formatDateDisplay(dateString: string): string {
     const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
+    return date.toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
     });
   }
 
@@ -246,11 +247,11 @@ export class AnalysisComponent implements OnInit {
       .slice(0, 5);
 
     const colors = [
-      { border: '#667eea', background: 'rgba(102, 126, 234, 0.1)' },
-      { border: '#f093fb', background: 'rgba(240, 147, 251, 0.1)' },
-      { border: '#4facfe', background: 'rgba(79, 172, 254, 0.1)' },
-      { border: '#43e97b', background: 'rgba(67, 233, 123, 0.1)' },
-      { border: '#fa709a', background: 'rgba(250, 112, 154, 0.1)' }
+      { border: "#667eea", background: "rgba(102, 126, 234, 0.1)" },
+      { border: "#f093fb", background: "rgba(240, 147, 251, 0.1)" },
+      { border: "#4facfe", background: "rgba(79, 172, 254, 0.1)" },
+      { border: "#43e97b", background: "rgba(67, 233, 123, 0.1)" },
+      { border: "#fa709a", background: "rgba(250, 112, 154, 0.1)" }
     ];
 
     // Criar datasets para cada produto (cada produto é uma linha)
@@ -298,11 +299,11 @@ export class AnalysisComponent implements OnInit {
       .slice(0, 5);
 
     const colors = [
-      { border: '#667eea', background: 'rgba(102, 126, 234, 0.1)' },
-      { border: '#f093fb', background: 'rgba(240, 147, 251, 0.1)' },
-      { border: '#4facfe', background: 'rgba(79, 172, 254, 0.1)' },
-      { border: '#43e97b', background: 'rgba(67, 233, 123, 0.1)' },
-      { border: '#fa709a', background: 'rgba(250, 112, 154, 0.1)' }
+      { border: "#667eea", background: "rgba(102, 126, 234, 0.1)" },
+      { border: "#f093fb", background: "rgba(240, 147, 251, 0.1)" },
+      { border: "#4facfe", background: "rgba(79, 172, 254, 0.1)" },
+      { border: "#43e97b", background: "rgba(67, 233, 123, 0.1)" },
+      { border: "#fa709a", background: "rgba(250, 112, 154, 0.1)" }
     ];
 
     // Criar datasets para cada categoria (cada categoria é uma linha)

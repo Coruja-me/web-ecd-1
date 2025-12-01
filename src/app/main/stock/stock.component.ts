@@ -1,26 +1,28 @@
-import { Component, OnInit } from '@angular/core';
-import { Router, ActivatedRoute } from '@angular/router';
-import { Cd, StockService } from './stock.service';
-import { CartService } from '../cart/cart.service';
-import { faPlus, faPenToSquare, faTrash } from '@fortawesome/free-solid-svg-icons';
-import { ClientService, Client } from '../clients/clients.service';
-import { AuthService } from '../../core/auth.service';
-import { FeedbackService } from '../feedback/feedback.service';
+import { Component, OnInit } from "@angular/core";
+import { Router, ActivatedRoute } from "@angular/router";
+import { StockService } from "./stock.service";
+import { CartService } from "../cart/cart.service";
+import { faPlus, faPenToSquare, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { ClientService, Client } from "../clients/clients.service";
+import { AuthService } from "../../core/auth.service";
+import { FeedbackService } from "../feedback/feedback.service";
+import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { Cd } from "src/app/shared/model/cd";
 
 @Component({
-  selector: 'app-stock',
-  templateUrl: './stock.component.html',
-  styleUrls: ['./stock.component.scss']
+  selector: "app-stock",
+  templateUrl: "./stock.component.html",
+  styleUrls: ["./stock.component.scss"]
 })
 export class StockComponent implements OnInit {
   cds: Cd[] = [];
   clientes: Client[] = [];
   selectedClientId: number | null = null;
-  iconAdd = faPlus;
-  iconEdit = faPenToSquare;
-  iconTrash = faTrash;
-  isReadonly = false; // For clients viewing products
-  isAdmin = false; // Track if user is admin
+  iconAdd: IconDefinition = faPlus;
+  iconEdit: IconDefinition = faPenToSquare;
+  iconTrash: IconDefinition = faTrash;
+  isReadonly: boolean = false; // For clients viewing products
+  isAdmin: boolean = false; // Track if user is admin
 
   constructor(
     private stockService: StockService,
@@ -34,17 +36,17 @@ export class StockComponent implements OnInit {
 
   ngOnInit(): void {
 
-    this.isReadonly = this.route.snapshot.data['readonly'] || false;
+    this.isReadonly = this.route.snapshot.data["readonly"] || false;
 
-    this.isAdmin = this.auth.getRole() === 'ADMIN';
-    
+    this.isAdmin = this.auth.getRole() === "ADMIN";
+
     this.reload();
 
     if (this.isReadonly && !this.isAdmin) {
-      const email = localStorage.getItem('userEmail');
+      const email: string | null = localStorage.getItem("userEmail");
       if (email) {
-        this.clientsService.getAll().subscribe(list => {
-          const client = (list || []).find(c => c.email === email);
+        this.clientsService.getAll().subscribe((list: Client[]) => {
+          const client: Client = (list || []).find((c: Client) => c.email === email) as Client;
           if (client?.id) {
             this.selectedClientId = client.id;
             this.cart.setClient(client.id);
@@ -63,7 +65,7 @@ export class StockComponent implements OnInit {
           this.cds = cds;
         },
         error: (err) => {
-          console.error('Erro ao carregar produtos:', err);
+          console.error("Erro ao carregar produtos:", err);
           this.cds = [];
         }
       });
@@ -73,15 +75,15 @@ export class StockComponent implements OnInit {
           this.cds = cds;
         },
         error: (err) => {
-          console.error('Erro ao carregar produtos:', err);
+          console.error("Erro ao carregar produtos:", err);
           this.cds = [];
         }
       });
     }
   }
 
-  redirectForm(): void { this.router.navigate(['/app/stock/form']); }
-  edit(cd: Cd): void { this.router.navigate(['/app/stock/form', cd.id]); }
+  redirectForm(): void { this.router.navigate(["/app/stock/form"]); }
+  edit(cd: Cd): void { this.router.navigate(["/app/stock/form", cd.id]); }
 
   delete(cd: Cd): void {
     if (!cd) return;
@@ -92,7 +94,7 @@ export class StockComponent implements OnInit {
   }
 
   goToCart(): void {
-    this.router.navigate(['/app/cart']);
+    void this.router.navigate(["/app/cart"]);
   }
 
   onClientChange(): void {
@@ -101,24 +103,24 @@ export class StockComponent implements OnInit {
 
   addToCart(cd: Cd): void {
     if (!this.selectedClientId) {
-      const email = localStorage.getItem('userEmail');
+      const email: string | null = localStorage.getItem("userEmail");
       if (email) {
-        this.clientsService.getAll().subscribe(list => {
-          const client = (list || []).find(c => c.email === email);
+        this.clientsService.getAll().subscribe((list: Client[]) => {
+          const client: Client = (list || []).find(c => c.email === email) as Client;
           if (client?.id) {
             this.selectedClientId = client.id;
             this.cart.setClient(client.id);
             this.addToCartWithClient(cd, client.id);
           } else {
-            alert('Cliente não encontrado. Faça login novamente.');
+            alert("Cliente não encontrado. Faça login novamente.");
           }
         });
       } else {
-        alert('Faça login para adicionar produtos ao carrinho.');
+        alert("Faça login para adicionar produtos ao carrinho.");
       }
       return;
     }
-    
+
     this.addToCartWithClient(cd, this.selectedClientId);
   }
 
@@ -135,9 +137,9 @@ export class StockComponent implements OnInit {
   }
 
   giveFeedback(productId: number, liked: boolean): void {
-    const clientId = this.selectedClientId || this.auth.getClientId() || this.auth.getUserId();
+    const clientId: number | null = this.selectedClientId || this.auth.getClientId() || this.auth.getUserId();
     if (!clientId) {
-      alert('Faça login para dar feedback');
+      alert("Faça login para dar feedback");
       return;
     }
 
@@ -146,7 +148,7 @@ export class StockComponent implements OnInit {
         // Feedback salvo com sucesso (silencioso)
       },
       error: (err) => {
-        console.error('Erro ao salvar feedback:', err);
+        console.error("Erro ao salvar feedback:", err);
       }
     });
   }

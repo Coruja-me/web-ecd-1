@@ -1,21 +1,22 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { CartService } from '../cart.service';
-import { OrderService } from '../../order/order.service';
-import { StockService } from '../../stock/stock.service';
-import { ClientService } from '../../clients/clients.service';
-import { AuthService } from '../../../core/auth.service';
+/* eslint-disable @typescript-eslint/unbound-method */
+import { Component, OnInit } from "@angular/core";
+import { Router } from "@angular/router";
+import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { CartService } from "../cart.service";
+import { OrderService } from "../../order/order.service";
+import { StockService } from "../../stock/stock.service";
+import { ClientService } from "../../clients/clients.service";
+import { AuthService } from "../../../core/auth.service";
 
 @Component({
-  selector: 'app-checkout',
-  templateUrl: './checkout.component.html',
-  styleUrls: ['./checkout.component.scss']
+  selector: "app-checkout",
+  templateUrl: "./checkout.component.html",
+  styleUrls: ["./checkout.component.scss"]
 })
 export class CheckoutComponent implements OnInit {
   form!: FormGroup;
   state = this.cart.get();
-  couponCode: string = '';
+  couponCode: string = "";
   clientCards: any[] = [];
   selectedCardId: number | null = null;
 
@@ -30,27 +31,27 @@ export class CheckoutComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const checkoutReturn = sessionStorage.getItem('checkout_return');
+    const checkoutReturn = sessionStorage.getItem("checkout_return");
     if (checkoutReturn) {
       try {
         const returnData = JSON.parse(checkoutReturn);
-        sessionStorage.removeItem('checkout_return');
+        sessionStorage.removeItem("checkout_return");
         if (returnData.clientId) {
           this.cart.setClient(returnData.clientId);
         }
       } catch (e) {
-        console.error('Erro ao restaurar checkout:', e);
+        console.error("Erro ao restaurar checkout:", e);
       }
     }
 
     this.resolveClientFromEmail();
 
     this.form = this.fb.group({
-      cep: ['', [Validators.required, Validators.minLength(8)]],
-      endereco: ['', Validators.required],
-      numero: ['', Validators.required],
-      complemento: [''],
-      cupom: [''],
+      cep: ["", [Validators.required, Validators.minLength(8)]],
+      endereco: ["", Validators.required],
+      numero: ["", Validators.required],
+      complemento: [""],
+      cupom: [""],
       cardId: [null, Validators.required]
     });
 
@@ -71,7 +72,7 @@ export class CheckoutComponent implements OnInit {
   private resolveClientFromEmail(): void {
     const userId = this.auth.getUserId();
     if (!userId) {
-      console.warn('No userId found in auth service');
+      console.warn("No userId found in auth service");
       return;
     }
 
@@ -83,9 +84,9 @@ export class CheckoutComponent implements OnInit {
 
 loadClientCards(): void {
   const clientId = this.state.clientId;
-  
+
   if (!clientId) {
-    console.warn('No client ID found, resolving by email...');
+    console.warn("No client ID found, resolving by email...");
     this.resolveClientFromEmail();
     return;
   }
@@ -94,11 +95,11 @@ loadClientCards(): void {
     next: (client: any) => {
       let cards = client?.cartoes || client?.cartao || client?.cards || [];
 
-      if (typeof cards === 'string') {
+      if (typeof cards === "string") {
         try {
           cards = JSON.parse(cards);
         } catch (e) {
-          console.warn('Cartões não estavam em formato JSON:', cards);
+          console.warn("Cartões não estavam em formato JSON:", cards);
           cards = [];
         }
       }
@@ -109,27 +110,27 @@ loadClientCards(): void {
 
       this.clientCards = cards.map((c: any, i: number) => ({
         id: c.id || i + 1,
-        numero: c.numero || c.cardNumber || '',
-        bandeira: c.bandeira || c.brand || 'Cartão',
-        validade: c.validade || '',
-        titular: c.titular || ''
+        numero: c.numero || c.cardNumber || "",
+        bandeira: c.bandeira || c.brand || "Cartão",
+        validade: c.validade || "",
+        titular: c.titular || ""
       }));
-      
+
       if (this.clientCards.length === 0) {
-        console.warn('Nenhum cartão encontrado para o cliente');
+        console.warn("Nenhum cartão encontrado para o cliente");
       }
     },
     error: (err) => {
-      console.error('Erro ao carregar cartões:', err);
+      console.error("Erro ao carregar cartões:", err);
       this.clientCards = [];
     }
   });
 }
 
   applyCoupon(): void {
-    const code = this.form.get('cupom')?.value?.trim();
+    const code = this.form.get("cupom")?.value?.trim();
     if (!code) {
-      alert('Informe o código do cupom.');
+      alert("Informe o código do cupom.");
       return;
     }
 
@@ -138,18 +139,18 @@ loadClientCards(): void {
         if (result.success) {
           this.state = { ...this.cart.get() };
         } else {
-          alert(result.error || 'Erro ao aplicar cupom');
+          alert(result.error || "Erro ao aplicar cupom");
         }
       },
       error: (err) => {
-        console.error('Erro ao aplicar cupom:', err);
-        alert('Erro ao aplicar cupom. Tente novamente.');
+        console.error("Erro ao aplicar cupom:", err);
+        alert("Erro ao aplicar cupom. Tente novamente.");
       }
     });
   }
 
   calcFrete(): void {
-    const cep = this.form.get('cep')?.value;
+    const cep = this.form.get("cep")?.value;
     if (!cep || cep.length < 8) return;
 
     const frete = 10;
@@ -166,7 +167,7 @@ loadClientCards(): void {
 
     const resumo = this.cart.get();
     if (!resumo.items.length || !resumo.clientId) {
-      alert('Carrinho vazio ou cliente não selecionado.');
+      alert("Carrinho vazio ou cliente não selecionado.");
       return;
     }
 
@@ -183,70 +184,70 @@ loadClientCards(): void {
 
       this.orders.create({
         clientId: resumo.clientId!,
-        clientName: cliente?.nome || 'Cliente',
+        clientName: cliente?.nome || "Cliente",
         items,
         total,
         desconto: resumo.desconto || 0,
         cupom: resumo.cupom || null,
-        cardId: this.form.get('cardId')?.value
+        cardId: this.form.get("cardId")?.value
       }).subscribe({
         next: (newOrder) => {
           if (!newOrder) {
-            alert('Falha ao criar pedido.');
+            alert("Falha ao criar pedido.");
             return;
           }
 
-          const cardId = this.form.get('cardId')?.value;
+          const cardId = this.form.get("cardId")?.value;
           if (cardId) {
             alert(`Pagamento aprovado com cartão: ****${String(cardId).slice(-4)}`);
           } else {
-            alert('Pedido criado com sucesso! O pagamento será processado separadamente.');
+            alert("Pedido criado com sucesso! O pagamento será processado separadamente.");
           }
 
-          this.orders.transition(newOrder.id, 'APROVADA', 'checkout').subscribe({
+          this.orders.transition(newOrder.id, "APROVADA", "checkout").subscribe({
             next: () => {
               this.cart.clearAll();
-              this.router.navigate(['/app/orders/view', newOrder.id]);
+              this.router.navigate(["/app/orders/view", newOrder.id]);
             },
             error: (err) => {
-              console.error('Erro ao fazer transição do pedido:', err);
+              console.error("Erro ao fazer transição do pedido:", err);
               this.cart.clearAll();
-              this.router.navigate(['/app/orders/view', newOrder.id]);
+              this.router.navigate(["/app/orders/view", newOrder.id]);
             }
           });
         },
         error: (err) => {
-          console.error('Erro ao criar pedido:', err);
-          alert('Erro ao criar pedido. Tente novamente.');
+          console.error("Erro ao criar pedido:", err);
+          alert("Erro ao criar pedido. Tente novamente.");
         }
       });
     });
   }
 
   cancelar(): void {
-    this.router.navigate(['/app/cart']);
+    this.router.navigate(["/app/cart"]);
   }
 
   onCardChange(): void {
-    const cardId = this.form.get('cardId')?.value;
-    if (cardId === 'NEW_CARD') {
+    const cardId = this.form.get("cardId")?.value;
+    if (cardId === "NEW_CARD") {
       const clientId = this.state.clientId;
       if (clientId) {
-        this.form.get('cardId')?.clearValidators();
-        this.form.get('cardId')?.updateValueAndValidity();
-        
-        sessionStorage.setItem('checkout_return', JSON.stringify({
+        this.form.get("cardId")?.clearValidators();
+        this.form.get("cardId")?.updateValueAndValidity();
+
+        sessionStorage.setItem("checkout_return", JSON.stringify({
           clientId: clientId,
           step: 3
         }));
-        this.router.navigate(['/app/profile/edit', clientId], { queryParams: { returnToCheckout: true } });
+        this.router.navigate(["/app/profile/edit", clientId], { queryParams: { returnToCheckout: true } });
       } else {
-        alert('Cliente não identificado. Por favor, faça login novamente.');
-        this.form.get('cardId')?.setValue(null);
+        alert("Cliente não identificado. Por favor, faça login novamente.");
+        this.form.get("cardId")?.setValue(null);
       }
     } else {
-      this.form.get('cardId')?.setValidators([Validators.required]);
-      this.form.get('cardId')?.updateValueAndValidity();
+      this.form.get("cardId")?.setValidators([Validators.required]);
+      this.form.get("cardId")?.updateValueAndValidity();
     }
   }
 
@@ -257,19 +258,19 @@ loadClientCards(): void {
 
     this.clientsService.getById(Number(clientId)).subscribe((client: any) => {
     let e = client?.enderecoResidencial || {};
-    if (typeof e === 'string') {
+    if (typeof e === "string") {
       try { e = JSON.parse(e); } catch { e = {}; }
     }
     if (!e || !e.cep) {
-      console.warn('Nenhum endereço encontrado ou CEP ausente');
+      console.warn("Nenhum endereço encontrado ou CEP ausente");
       return;
     }
 
     this.form.patchValue({
-      cep: e.cep ?? '',
-      endereco: e.logradouro ?? '',
-      numero: e.numero ?? '',
-      complemento: e.observacoes ?? ''
+      cep: e.cep ?? "",
+      endereco: e.logradouro ?? "",
+      numero: e.numero ?? "",
+      complemento: e.observacoes ?? ""
     }, { emitEvent: false });
   }, () => this.resolveClientFromEmail() );
 }

@@ -1,10 +1,10 @@
-import { NgModule } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { NgModule } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 
-import { ClientsComponent } from './clients.component';
-import { ClientsFormComponent } from './form/clients-form.component';
-import { ClientsRoutingModule } from './clients.routing';
+import { ClientsComponent } from "./clients.component";
+import { ClientsFormComponent } from "./form/clients-form.component";
+import { ClientsRoutingModule } from "./clients.routing";
 
 @NgModule({
   declarations: [

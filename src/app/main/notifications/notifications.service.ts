@@ -1,23 +1,23 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
-import { tap, map } from 'rxjs/operators';
-import { AuthService } from '../../core/auth.service';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Observable, BehaviorSubject } from "rxjs";
+import { tap, map } from "rxjs/operators";
+import { AuthService } from "../../core/auth.service";
 
 export interface Notification {
   id: number;
   titulo: string;
   mensagem: string;
-  tipo: 'INFO' | 'ALERTA' | 'PROMOCAO' | 'SISTEMA';
+  tipo: "INFO" | "ALERTA" | "PROMOCAO" | "SISTEMA";
   clientId?: number | null;
   lida: boolean;
   createdAt: string;
   updatedAt?: string;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class NotificationsService {
-  private apiUrl = 'http://localhost:3000/api/notifications';
+  private apiUrl = "http://localhost:3000/api/notifications";
   private notificationsSubject = new BehaviorSubject<Notification[]>([]);
   public notifications$ = this.notificationsSubject.asObservable();
 
@@ -40,7 +40,7 @@ export class NotificationsService {
         this.notificationsSubject.next(notifications);
       },
       error: (err) => {
-        console.error('Erro ao carregar notificações:', err);
+        console.error("Erro ao carregar notificações:", err);
         this.notificationsSubject.next([]);
       }
     });
@@ -81,7 +81,7 @@ export class NotificationsService {
     );
   }
 
-  create(notification: Omit<Notification, 'id' | 'createdAt' | 'updatedAt'>): Observable<Notification> {
+  create(notification: Omit<Notification, "id" | "createdAt" | "updatedAt">): Observable<Notification> {
     return this.http.post<Notification>(this.apiUrl, notification).pipe(
       tap(() => this.refresh())
     );

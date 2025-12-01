@@ -10,7 +10,7 @@ export interface CartItem {
 export interface Coupon {
   id: string;
   code: string;
-  type: 'PERCENTAGE' | 'FIXED' | 'EXCHANGE' | 'FINAL_CHECKOUT';
+  type: "PERCENTAGE" | "FIXED" | "EXCHANGE" | "FINAL_CHECKOUT";
   value: number;
   minValue?: number;
   maxDiscount?: number;
@@ -48,7 +48,7 @@ export interface DeliveryAddress {
 }
 
 export interface PaymentMethod {
-  type: 'CREDIT_CARD' | 'COUPON' | 'COMBINED';
+  type: "CREDIT_CARD" | "COUPON" | "COMBINED";
   creditCards?: CreditCard[];
   coupons?: Coupon[];
   totalAmount: number;
@@ -105,21 +105,21 @@ export interface OrderHistory {
   notes?: string;
 }
 
-export type OrderStatus = 
-  | 'DRAFT'
-  | 'OPEN'
-  | 'PROCESSING'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'SHIPPED'
-  | 'DELIVERED'
-  | 'CANCELLED'
-  | 'RETURNED';
+export type OrderStatus =
+  | "DRAFT"
+  | "OPEN"
+  | "PROCESSING"
+  | "APPROVED"
+  | "REJECTED"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "CANCELLED"
+  | "RETURNED";
 
-export type PaymentStatus = 
-  | 'PENDING'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'REFUNDED'
-  | 'PARTIAL_REFUND';
+export type PaymentStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "REFUNDED"
+  | "PARTIAL_REFUND";
 

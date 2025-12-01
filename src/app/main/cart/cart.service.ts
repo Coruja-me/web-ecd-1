@@ -1,9 +1,9 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { tap, map, catchError } from 'rxjs/operators';
-import { CouponService } from '../sales/coupon.service';
-import { ExchangeCouponService } from '../sales/exchange-coupon.service';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { BehaviorSubject, Observable, of } from "rxjs";
+import { tap, map, catchError } from "rxjs/operators";
+import { CouponService } from "../sales/coupon.service";
+import { ExchangeCouponService } from "../sales/exchange-coupon.service";
 
 export interface CartItem {
   cdId: number;
@@ -13,9 +13,9 @@ export interface CartItem {
   clientId?: number;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class CartService {
-  private apiUrl = 'http://localhost:3000/api/cart';
+  private apiUrl = "http://localhost:3000/api/cart";
   private itemsSubject = new BehaviorSubject<CartItem[]>([]);
   items$ = this.itemsSubject.asObservable();
 
@@ -43,11 +43,11 @@ export class CartService {
   setClient(id: number | null) {
     const previousClientId = this.selectedClientId;
     this.selectedClientIdSubject.next(id);
-    
+
     if (previousClientId !== null && previousClientId !== id) {
       this.clearCoupons();
     }
-    
+
     if (id) {
       const updated = this.items.map(i =>
         i.clientId ? i : { ...i, clientId: id }
@@ -151,40 +151,40 @@ export class CartService {
     const clientId = currentState.clientId;
 
     if (!code || !code.trim()) {
-      return of({ success: false, error: 'Código do cupom não informado' });
+      return of({ success: false, error: "Código do cupom não informado" });
     }
 
     const codeUpper = code.toUpperCase().trim();
 
     if (this.appliedCoupons.find(c => c.code.toUpperCase() === codeUpper)) {
-      return of({ success: false, error: 'Cupom já aplicado' });
+      return of({ success: false, error: "Cupom já aplicado" });
     }
 
-    if (codeUpper.startsWith('TROCA')) {
+    if (codeUpper.startsWith("TROCA")) {
       if (!clientId) {
-        return of({ success: false, error: 'Cliente não selecionado' });
+        return of({ success: false, error: "Cliente não selecionado" });
       }
 
       return this.exchangeCouponService.validateCoupon(codeUpper, clientId).pipe(
         map(validation => {
           if (!validation || !validation.valid) {
-            return { success: false, error: validation?.error || 'Cupom inválido' };
+            return { success: false, error: validation?.error || "Cupom inválido" };
           }
 
           if (!validation.coupon) {
-            return { success: false, error: 'Cupom não encontrado' };
+            return { success: false, error: "Cupom não encontrado" };
           }
 
           const couponValue = Number(validation.coupon.value) || 0;
-          
+
           if (couponValue === 0) {
-            return { success: false, error: 'Cupom inválido: valor zerado' };
+            return { success: false, error: "Cupom inválido: valor zerado" };
           }
-          
+
           this.appliedCoupons.push({
             code: codeUpper,
             value: couponValue,
-            type: 'EXCHANGE'
+            type: "EXCHANGE"
           });
 
           this.currentCoupon = codeUpper;
@@ -194,7 +194,7 @@ export class CartService {
           return { success: true };
         }),
         catchError(error => {
-          return of({ success: false, error: error?.error?.message || 'Erro ao validar cupom' });
+          return of({ success: false, error: error?.error?.message || "Erro ao validar cupom" });
         })
       );
     }
@@ -202,11 +202,11 @@ export class CartService {
     const validation = this.couponService.validateCoupon(codeUpper, subtotal, clientId || undefined);
 
     if (!validation.valid) {
-      return of({ success: false, error: validation.error || 'Cupom inválido' });
+      return of({ success: false, error: validation.error || "Cupom inválido" });
     }
 
     if (!validation.coupon) {
-      return of({ success: false, error: 'Cupom não encontrado' });
+      return of({ success: false, error: "Cupom não encontrado" });
     }
 
     this.appliedCoupons.push({
@@ -226,7 +226,7 @@ export class CartService {
     let totalDiscount = 0;
 
     for (const appliedCoupon of this.appliedCoupons) {
-      if (appliedCoupon.type === 'EXCHANGE') {
+      if (appliedCoupon.type === "EXCHANGE") {
         totalDiscount += appliedCoupon.value;
       } else {
         const coupon = this.couponService.getCouponByCode(appliedCoupon.code);
@@ -242,7 +242,7 @@ export class CartService {
   removeCoupon(code: string): void {
     const codeUpper = code.toUpperCase();
     this.appliedCoupons = this.appliedCoupons.filter(c => c.code.toUpperCase() !== codeUpper);
-    
+
     const state = this.get();
     this.currentCoupon = this.appliedCoupons.length > 0 ? this.appliedCoupons[0].code : null;
     this.currentDiscount = this.calculateTotalDiscount(state.subtotal);
@@ -263,10 +263,10 @@ export class CartService {
             quantidade: item.quantidade,
             clientId: item.clientId
           }));
-          
+
           const existingItems = this.items.filter(i => i.clientId === clientId);
           const mergedItems = [...existingItems];
-          
+
           items.forEach((newItem) => {
             const existingIndex = mergedItems.findIndex(
               i => i.cdId === newItem.cdId && i.clientId === clientId
@@ -280,7 +280,7 @@ export class CartService {
               mergedItems.push(newItem);
             }
           });
-          
+
           const otherClientItems = this.items.filter(i => i.clientId !== clientId);
           this.itemsSubject.next([...otherClientItems, ...mergedItems]);
         }

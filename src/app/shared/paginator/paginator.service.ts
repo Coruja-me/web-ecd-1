@@ -1,8 +1,8 @@
-import { Injectable } from '@angular/core';
-import { PaginatorIcon } from '../model/paginator';
+import { Injectable } from "@angular/core";
+import { PaginatorIcon } from "../model/paginator";
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: "root"
 })
 export class PaginatorService {
   icons: PaginatorIcon[] = [

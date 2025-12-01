@@ -1,14 +1,14 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
-import { AdmComponent } from './adm.component';
-import { RoleGuard } from '../../shared/role.guard';
+import { NgModule } from "@angular/core";
+import { RouterModule, Routes } from "@angular/router";
+import { AdmComponent } from "./adm.component";
+import { RoleGuard } from "src/app/core/role.guard";
 
 const routes: Routes = [
   {
-    path: '',
+    path: "",
     component: AdmComponent,
     canActivate: [RoleGuard],
-    data: { roles: ['ADMIN'] }
+    data: { roles: ["ADMIN"] }
   }
 ];
 

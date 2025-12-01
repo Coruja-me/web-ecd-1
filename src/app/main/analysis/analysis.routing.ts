@@ -1,14 +1,14 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
-import { AnalysisComponent } from './analysis.component';
-import { AuthGuard } from '../../core/auth.guard';
+import { NgModule } from "@angular/core";
+import { RouterModule, Routes } from "@angular/router";
+import { AnalysisComponent } from "./analysis.component";
+import { AuthGuard } from "../../core/auth.guard";
 
 const routes: Routes = [
   {
-    path: '',
+    path: "",
     component: AnalysisComponent,
     canActivate: [AuthGuard],
-    data: { role: 'ADMIN', title: 'Análise de Vendas' }
+    data: { role: "ADMIN", title: "Análise de Vendas" }
   }
 ];
 

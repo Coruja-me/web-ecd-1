@@ -1,11 +1,11 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
-import { Coupon } from '../../shared/model/sales/sales';
-import { ExchangeService } from './exchange.service';
-import { ExchangeCouponService } from './exchange-coupon.service';
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { Injectable } from "@angular/core";
+import { BehaviorSubject } from "rxjs";
+import { Coupon } from "../../shared/model/sales/sales";
+import { ExchangeService } from "./exchange.service";
+import { ExchangeCouponService } from "./exchange-coupon.service";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class CouponService {
   private couponsSubject = new BehaviorSubject<Coupon[]>([]);
   public coupons$ = this.couponsSubject.asObservable();
@@ -21,68 +21,68 @@ export class CouponService {
 
     const defaultCoupons: Coupon[] = [
       {
-        id: 'PROMO10',
-        code: 'PROMO10',
-        type: 'PERCENTAGE',
+        id: "PROMO10",
+        code: "PROMO10",
+        type: "PERCENTAGE",
         value: 10,
         minValue: 50,
         maxDiscount: 20,
-        validUntil: new Date('2024-12-31'),
+        validUntil: new Date("2024-12-31"),
         usedCount: 0,
         maxUses: 1000,
         isActive: true
       },
       {
-        id: 'DESC20',
-        code: 'DESC20',
-        type: 'PERCENTAGE',
+        id: "DESC20",
+        code: "DESC20",
+        type: "PERCENTAGE",
         value: 20,
         minValue: 100,
         maxDiscount: 50,
-        validUntil: new Date('2024-12-31'),
+        validUntil: new Date("2024-12-31"),
         usedCount: 0,
         maxUses: 500,
         isActive: true
       },
       {
-        id: 'FIXED15',
-        code: 'FIXED15',
-        type: 'FIXED',
+        id: "FIXED15",
+        code: "FIXED15",
+        type: "FIXED",
         value: 15,
         minValue: 30,
-        validUntil: new Date('2024-12-31'),
+        validUntil: new Date("2024-12-31"),
         usedCount: 0,
         maxUses: 200,
         isActive: true
       },
       {
-        id: 'CUPOMTROCA',
-        code: 'CUPOMTROCA',
-        type: 'EXCHANGE',
+        id: "CUPOMTROCA",
+        code: "CUPOMTROCA",
+        type: "EXCHANGE",
         value: 0,
-        validUntil: new Date('2099-12-31'),
+        validUntil: new Date("2099-12-31"),
         usedCount: 0,
         maxUses: 1,
         isActive: true
       },
       {
-        id: 'COMPRA1',
-        code: 'COMPRA1',
-        type: 'PERCENTAGE',
+        id: "COMPRA1",
+        code: "COMPRA1",
+        type: "PERCENTAGE",
         value: 30,
         minValue: 0,
-        validUntil: new Date('2099-12-31'),
+        validUntil: new Date("2099-12-31"),
         usedCount: 0,
         maxUses: 1000,
         isActive: true
       },
       {
-        id: '30FF',
-        code: '30FF',
-        type: 'FIXED',
+        id: "30FF",
+        code: "30FF",
+        type: "FIXED",
         value: 30,
         minValue: 0,
-        validUntil: new Date('2024-12-31'),
+        validUntil: new Date("2024-12-31"),
         usedCount: 0,
         maxUses: 1000,
         isActive: true
@@ -101,40 +101,40 @@ export class CouponService {
   }
 
   getCouponByCode(code: string): Coupon | undefined {
-    return this.couponsSubject.value.find(c => 
+    return this.couponsSubject.value.find(c =>
       c.code.toUpperCase() === code.toUpperCase() && c.isActive
     );
   }
 
   validateCoupon(code: string, cartValue: number, clientId?: number): { valid: boolean; coupon?: Coupon; error?: string } {
     const coupon = this.getCouponByCode(code);
-    
+
     if (!coupon) {
-      if (code.toUpperCase().startsWith('TROCA')) {
-        return { valid: false, error: 'Cupom não encontrado. Verifique o código.' };
+      if (code.toUpperCase().startsWith("TROCA")) {
+        return { valid: false, error: "Cupom não encontrado. Verifique o código." };
       }
-      return { valid: false, error: 'Cupom não encontrado' };
+      return { valid: false, error: "Cupom não encontrado" };
     }
 
-    if (code.toUpperCase() === 'CUPOMTROCA') {
+    if (code.toUpperCase() === "CUPOMTROCA") {
       const usedCoupons = this.getUsedExchangeCoupons();
-      if (usedCoupons.includes('CUPOMTROCA')) {
-        return { valid: false, error: 'Cupom de troca já foi utilizado' };
+      if (usedCoupons.includes("CUPOMTROCA")) {
+        return { valid: false, error: "Cupom de troca já foi utilizado" };
       }
-      
+
       const exchangeCouponAvailable = this.isExchangeCouponAvailable();
       if (!exchangeCouponAvailable) {
-        return { valid: false, error: 'Cupom de troca não está disponível. Faça uma troca primeiro.' };
+        return { valid: false, error: "Cupom de troca não está disponível. Faça uma troca primeiro." };
       }
-      
+
       return { valid: true, coupon };
     }
 
-    if (code.toUpperCase().startsWith('TROCA')) {
+    if (code.toUpperCase().startsWith("TROCA")) {
       const exchangeCoupon: Coupon = {
         id: code,
         code: code.toUpperCase(),
-        type: 'EXCHANGE',
+        type: "EXCHANGE",
         value: 0,
         validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
         usedCount: 0,
@@ -144,12 +144,12 @@ export class CouponService {
       return { valid: true, coupon: exchangeCoupon };
     }
 
-    if (code.toUpperCase() !== 'COMPRA1' && coupon.validUntil && coupon.validUntil < new Date()) {
-      return { valid: false, error: 'Cupom expirado' };
+    if (code.toUpperCase() !== "COMPRA1" && coupon.validUntil && coupon.validUntil < new Date()) {
+      return { valid: false, error: "Cupom expirado" };
     }
 
     if (coupon.maxUses && coupon.usedCount && coupon.usedCount >= coupon.maxUses) {
-      return { valid: false, error: 'Cupom esgotado' };
+      return { valid: false, error: "Cupom esgotado" };
     }
 
     if (coupon.minValue && cartValue < coupon.minValue) {
@@ -161,7 +161,7 @@ export class CouponService {
 
   private getUsedExchangeCoupons(): string[] {
     try {
-      const stored = localStorage.getItem('used_exchange_coupons');
+      const stored = localStorage.getItem("used_exchange_coupons");
       return stored ? JSON.parse(stored) : [];
     } catch {
       return [];
@@ -170,8 +170,8 @@ export class CouponService {
 
   isExchangeCouponAvailable(): boolean {
     try {
-      const stored = localStorage.getItem('exchange_coupon_available');
-      return stored === 'true';
+      const stored = localStorage.getItem("exchange_coupon_available");
+      return stored === "true";
     } catch {
       return false;
     }
@@ -179,23 +179,24 @@ export class CouponService {
 
   setExchangeCouponAvailable(available: boolean): void {
     try {
-      const value = available ? 'true' : 'false';
-      localStorage.setItem('exchange_coupon_available', value);
+      const value = available ? "true" : "false";
+      localStorage.setItem("exchange_coupon_available", value);
     } catch (error) {
+      console.error(error);
     }
   }
 
   setExchangeCouponValue(value: number): void {
     if (value && value > 0) {
-      localStorage.setItem('exchange_coupon_value', value.toString());
+      localStorage.setItem("exchange_coupon_value", value.toString());
     }
   }
 
   markExchangeCouponAsUsed(): void {
     const used = this.getUsedExchangeCoupons();
-    if (!used.includes('CUPOMTROCA')) {
-      used.push('CUPOMTROCA');
-      localStorage.setItem('used_exchange_coupons', JSON.stringify(used));
+    if (!used.includes("CUPOMTROCA")) {
+      used.push("CUPOMTROCA");
+      localStorage.setItem("used_exchange_coupons", JSON.stringify(used));
       this.setExchangeCouponAvailable(false);
     }
   }
@@ -203,12 +204,12 @@ export class CouponService {
   resetExchangeCouponStatus(): void {
     try {
       const used = this.getUsedExchangeCoupons();
-      const index = used.indexOf('CUPOMTROCA');
+      const index = used.indexOf("CUPOMTROCA");
       if (index > -1) {
         used.splice(index, 1);
-        localStorage.setItem('used_exchange_coupons', JSON.stringify(used));
+        localStorage.setItem("used_exchange_coupons", JSON.stringify(used));
       }
-      
+
       this.setExchangeCouponAvailable(true);
     } catch (error) {
       this.setExchangeCouponAvailable(true);
@@ -218,8 +219,8 @@ export class CouponService {
   calculateDiscount(coupon: Coupon, cartValue: number): number {
     let discount = 0;
 
-    if (coupon.type === 'FINAL_CHECKOUT' || coupon.isLocal) {
-      if (coupon.code.toUpperCase() === 'COMPRA1') {
+    if (coupon.type === "FINAL_CHECKOUT" || coupon.isLocal) {
+      if (coupon.code.toUpperCase() === "COMPRA1") {
         discount = cartValue * (coupon.value / 100);
         console.log(`[CouponService] Desconto calculado para cupom local ${coupon.code}: R$ ${discount.toFixed(2)} (${coupon.value}% de R$ ${cartValue.toFixed(2)})`);
         return Math.min(discount, cartValue);
@@ -232,25 +233,25 @@ export class CouponService {
       return Math.min(discount, cartValue);
     }
 
-    if (coupon.code.toUpperCase().startsWith('TROCA')) {
+    if (coupon.code.toUpperCase().startsWith("TROCA")) {
       discount = Number(coupon.value) || 0;
       return Math.min(discount, cartValue);
     }
 
     switch (coupon.type) {
-      case 'PERCENTAGE':
+      case "PERCENTAGE":
         discount = cartValue * (coupon.value / 100);
         if (coupon.maxDiscount) {
           discount = Math.min(discount, coupon.maxDiscount);
         }
         break;
-      case 'FIXED':
+      case "FIXED":
         discount = coupon.value;
         break;
-      case 'EXCHANGE':
-        if (coupon.code.toUpperCase() === 'CUPOMTROCA') {
+      case "EXCHANGE":
+        if (coupon.code.toUpperCase() === "CUPOMTROCA") {
           try {
-            const storedValue = localStorage.getItem('exchange_coupon_value');
+            const storedValue = localStorage.getItem("exchange_coupon_value");
             discount = storedValue ? parseFloat(storedValue) : 0;
           } catch (error) {
             discount = 0;
@@ -269,13 +270,13 @@ export class CouponService {
     const coupon = this.getCouponByCode(code);
     if (!coupon) return false;
 
-    if (code.toUpperCase() === 'COMPRA1') {
-      this.markCouponAsUsedInCurrentOrder('COMPRA1');
+    if (code.toUpperCase() === "COMPRA1") {
+      this.markCouponAsUsedInCurrentOrder("COMPRA1");
     }
 
     const coupons = this.couponsSubject.value;
     const index = coupons.findIndex(c => c.id === coupon.id);
-    
+
     if (index !== -1) {
       coupons[index].usedCount = (coupons[index].usedCount || 0) + 1;
       this.couponsSubject.next([...coupons]);
@@ -287,7 +288,7 @@ export class CouponService {
 
   isCouponUsedInCurrentOrder(code: string): boolean {
     try {
-      const stored = sessionStorage.getItem('coupons_used_in_current_order');
+      const stored = sessionStorage.getItem("coupons_used_in_current_order");
       const used = stored ? JSON.parse(stored) : [];
       return used.includes(code.toUpperCase());
     } catch {
@@ -297,26 +298,26 @@ export class CouponService {
 
   private markCouponAsUsedInCurrentOrder(code: string): void {
     try {
-      const stored = sessionStorage.getItem('coupons_used_in_current_order');
+      const stored = sessionStorage.getItem("coupons_used_in_current_order");
       const used = stored ? JSON.parse(stored) : [];
       if (!used.includes(code.toUpperCase())) {
         used.push(code.toUpperCase());
-        sessionStorage.setItem('coupons_used_in_current_order', JSON.stringify(used));
+        sessionStorage.setItem("coupons_used_in_current_order", JSON.stringify(used));
       }
     } catch (error) {
-      console.error('[CouponService] Erro ao marcar cupom como usado no pedido:', error);
+      console.error("[CouponService] Erro ao marcar cupom como usado no pedido:", error);
     }
   }
 
   clearCurrentOrderCoupons(): void {
     try {
-      sessionStorage.removeItem('coupons_used_in_current_order');
+      sessionStorage.removeItem("coupons_used_in_current_order");
     } catch (error) {
-      console.error('[CouponService] Erro ao limpar cupons do pedido:', error);
+      console.error("[CouponService] Erro ao limpar cupons do pedido:", error);
     }
   }
 
-  createCoupon(coupon: Omit<Coupon, 'id' | 'usedCount'>): Coupon {
+  createCoupon(coupon: Omit<Coupon, "id" | "usedCount">): Coupon {
     const newCoupon: Coupon = {
       ...coupon,
       id: this.generateCouponId(),
@@ -340,7 +341,7 @@ export class CouponService {
     const exchangeCoupon: Coupon = {
       id: `TROCA${orderId}`,
       code: `TROCA${orderId}`,
-      type: 'EXCHANGE',
+      type: "EXCHANGE",
       value: value,
       validUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       usedCount: 0,

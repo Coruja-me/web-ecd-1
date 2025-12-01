@@ -19,8 +19,8 @@ export interface Client {
 }
 
 export enum Gender {
-  HO = 'HO',
-  MU = 'MU',
-  NB = 'NB',
-  OU = 'OU',
+  HO = "HO",
+  MU = "MU",
+  NB = "NB",
+  OU = "OU",
 }

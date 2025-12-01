@@ -1,18 +1,18 @@
-import { Injectable } from '@angular/core';
-import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
-import { AuthService } from './auth.service';
+import { Injectable } from "@angular/core";
+import { CanActivate, Router, ActivatedRouteSnapshot } from "@angular/router";
+import { AuthService } from "./auth.service";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class RoleGuard implements CanActivate {
   constructor(
     private auth: AuthService,
     private router: Router
   ) {}
 
-  
+
   canActivate(route: ActivatedRouteSnapshot): boolean {
-    const requiredRole = route.data?.['role'];
-    
+    const requiredRole = route.data?.["role"];
+
     if (!requiredRole) {
       return true; // Não requer role específico
     }
@@ -21,7 +21,7 @@ export class RoleGuard implements CanActivate {
 
     if (userRole !== requiredRole) {
 
-      this.router.navigate(['/app/home']);
+      this.router.navigate(["/app/home"]);
       return false;
     }
 

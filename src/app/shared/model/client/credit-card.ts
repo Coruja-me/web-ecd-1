@@ -8,8 +8,8 @@ export interface CreditCard {
 }
 
 export enum CardFlag {
-  VISA = 'VISA',
-  MASTERCARD = 'MASTERCARD',
-  ELO = 'ELO',
-  AMEX = 'AMEX'
+  VISA = "VISA",
+  MASTERCARD = "MASTERCARD",
+  ELO = "ELO",
+  AMEX = "AMEX"
 }

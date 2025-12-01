@@ -38,14 +38,14 @@ export interface ExchangeItem {
   };
 }
 
-export type ExchangeStatus = 
-  | 'PENDENTE'
-  | 'APROVADA'
-  | 'NEGADA'
-  | 'TROCA EM ANDAMENTO'
-  | 'PROCESSANDO'
-  | 'CONCLUIDA'
-  | 'CANCELADA';
+export type ExchangeStatus =
+  | "PENDENTE"
+  | "APROVADA"
+  | "NEGADA"
+  | "TROCA EM ANDAMENTO"
+  | "PROCESSANDO"
+  | "CONCLUIDA"
+  | "CANCELADA";
 
 export interface CreateExchangeRequest {
   orderId: number;

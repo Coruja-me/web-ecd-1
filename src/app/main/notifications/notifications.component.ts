@@ -1,11 +1,11 @@
-import { Component, OnInit } from '@angular/core';
-import { NotificationsService, Notification } from './notifications.service';
-import { AuthService } from '../../core/auth.service';
+import { Component, OnInit } from "@angular/core";
+import { NotificationsService, Notification } from "./notifications.service";
+import { AuthService } from "../../core/auth.service";
 
 @Component({
-  selector: 'app-notifications',
-  templateUrl: './notifications.component.html',
-  styleUrls: ['./notifications.component.scss']
+  selector: "app-notifications",
+  templateUrl: "./notifications.component.html",
+  styleUrls: ["./notifications.component.scss"]
 })
 export class NotificationsComponent implements OnInit {
   notifications: Notification[] = [];
@@ -19,7 +19,7 @@ export class NotificationsComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.isAdmin = this.auth.getRole() === 'ADMIN';
+    this.isAdmin = this.auth.getRole() === "ADMIN";
     this.loadNotifications();
     this.notificationsService.getUnreadCount().subscribe(count => {
       this.unreadCount = count;
@@ -34,7 +34,7 @@ export class NotificationsComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        console.error('Erro ao carregar notificações:', err);
+        console.error("Erro ao carregar notificações:", err);
         this.loading = false;
       }
     });
@@ -49,7 +49,7 @@ export class NotificationsComponent implements OnInit {
         this.notificationsService.refresh();
       },
       error: (err) => {
-        console.error('Erro ao marcar como lida:', err);
+        console.error("Erro ao marcar como lida:", err);
       }
     });
   }
@@ -61,17 +61,17 @@ export class NotificationsComponent implements OnInit {
         this.notificationsService.refresh();
       },
       error: (err) => {
-        console.error('Erro ao marcar todas como lidas:', err);
+        console.error("Erro ao marcar todas como lidas:", err);
       }
     });
   }
 
   getTipoIcon(tipo: string): string {
     switch (tipo) {
-      case 'ALERTA': return '⚠️';
-      case 'PROMOCAO': return '🎉';
-      case 'SISTEMA': return '⚙️';
-      default: return 'ℹ️';
+      case "ALERTA": return "⚠️";
+      case "PROMOCAO": return "🎉";
+      case "SISTEMA": return "⚙️";
+      default: return "ℹ️";
     }
   }
 
@@ -81,12 +81,12 @@ export class NotificationsComponent implements OnInit {
 
   formatDate(dateString: string): string {
     const date = new Date(dateString);
-    return new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
     }).format(date);
   }
 }

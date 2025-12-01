@@ -1,27 +1,28 @@
-import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Order, OrderService } from '../order.service';
-import { ExchangeService } from '../../sales/exchange.service';
-import { ReturnService } from '../../sales/return.service';
-import { CreateExchangeRequest } from '../../../shared/model/sales/exchange';
-import { CreateReturnRequest } from '../../../shared/model/sales/return';
+/* eslint-disable @typescript-eslint/unbound-method */
+import { Component, OnInit } from "@angular/core";
+import { FormBuilder, FormGroup, Validators, FormArray } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
+import { Order, OrderService } from "../order.service";
+import { ExchangeService } from "../../sales/exchange.service";
+import { ReturnService } from "../../sales/return.service";
+import { CreateExchangeRequest } from "../../../shared/model/sales/exchange";
+import { CreateReturnRequest } from "../../../shared/model/sales/return";
 
 @Component({
-  selector: 'app-exchange-request',
-  templateUrl: './exchange-request.component.html',
-  styleUrls: ['./exchange-request.component.scss']
+  selector: "app-exchange-request",
+  templateUrl: "./exchange-request.component.html",
+  styleUrls: ["./exchange-request.component.scss"]
 })
 export class ExchangeRequestComponent implements OnInit {
   order?: Order;
-  type: 'exchange' | 'return' = 'exchange';
-  
+  type: "exchange" | "return" = "exchange";
+
   form!: FormGroup;
   selectedItems: Set<number> = new Set();
   isLoading = false;
 
   get items(): FormArray {
-    return this.form.get('items') as FormArray;
+    return this.form.get("items") as FormArray;
   }
 
   constructor(
@@ -34,10 +35,10 @@ export class ExchangeRequestComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const path = this.route.snapshot.routeConfig?.path || '';
-    this.type = path.includes('return') ? 'return' : 'exchange';
+    const path = this.route.snapshot.routeConfig?.path || "";
+    this.type = path.includes("return") ? "return" : "exchange";
 
-    const orderId = this.route.snapshot.paramMap.get('orderId');
+    const orderId = this.route.snapshot.paramMap.get("orderId");
     if (orderId) {
       this.orderService.getById(Number(orderId)).subscribe({
         next: (order) => {
@@ -45,21 +46,21 @@ export class ExchangeRequestComponent implements OnInit {
           this.initForm();
         },
         error: (err) => {
-          console.error('Erro ao carregar pedido:', err);
-          alert('Erro ao carregar pedido');
-          this.router.navigate(['/app/orders']);
+          console.error("Erro ao carregar pedido:", err);
+          alert("Erro ao carregar pedido");
+          this.router.navigate(["/app/orders"]);
         }
       });
     } else {
-      alert('Pedido não encontrado');
-      this.router.navigate(['/app/orders']);
+      alert("Pedido não encontrado");
+      this.router.navigate(["/app/orders"]);
     }
   }
 
   private initForm(): void {
     this.form = this.fb.group({
-      motivo: ['', Validators.required],
-      observacoes: [''],
+      motivo: ["", Validators.required],
+      observacoes: [""],
       items: this.fb.array([])
     });
 
@@ -70,7 +71,7 @@ export class ExchangeRequestComponent implements OnInit {
           productId: [item.productId || item.cdId],
           selected: [false],
           quantidade: [0, [Validators.min(1)]],
-          motivo: ['']
+          motivo: [""]
         }));
       });
     }
@@ -78,28 +79,28 @@ export class ExchangeRequestComponent implements OnInit {
 
   toggleItem(index: number): void {
     const itemControl = this.items.at(index);
-    const selected = itemControl.get('selected')?.value;
-    
+    const selected = itemControl.get("selected")?.value;
+
     if (selected) {
-      itemControl.get('quantidade')?.setValue(1);
-      itemControl.get('quantidade')?.setValidators([Validators.required, Validators.min(1)]);
+      itemControl.get("quantidade")?.setValue(1);
+      itemControl.get("quantidade")?.setValidators([Validators.required, Validators.min(1)]);
     } else {
-      itemControl.get('quantidade')?.setValue(0);
-      itemControl.get('quantidade')?.clearValidators();
+      itemControl.get("quantidade")?.setValue(0);
+      itemControl.get("quantidade")?.clearValidators();
     }
-    
-    itemControl.get('quantidade')?.updateValueAndValidity();
+
+    itemControl.get("quantidade")?.updateValueAndValidity();
   }
 
   getSelectedItemsCount(): number {
-    return this.items.controls.filter(c => c.get('selected')?.value).length;
+    return this.items.controls.filter(c => c.get("selected")?.value).length;
   }
 
   submit(): void {
     if (this.form.invalid || this.getSelectedItemsCount() === 0) {
       this.form.markAllAsTouched();
       if (this.getSelectedItemsCount() === 0) {
-        alert('Selecione pelo menos um item para ' + (this.type === 'exchange' ? 'troca' : 'devolução'));
+        alert("Selecione pelo menos um item para " + (this.type === "exchange" ? "troca" : "devolução"));
       }
       return;
     }
@@ -107,7 +108,7 @@ export class ExchangeRequestComponent implements OnInit {
     this.isLoading = true;
 
     if (!this.order) {
-      alert('Erro: Pedido não carregado');
+      alert("Erro: Pedido não carregado");
       return;
     }
 
@@ -117,21 +118,21 @@ export class ExchangeRequestComponent implements OnInit {
         control,
         originalItem: this.order!.items[index]
       }))
-      .filter(({ control }) => control.get('selected')?.value)
+      .filter(({ control }) => control.get("selected")?.value)
       .map(({ control, originalItem }) => {
         const orderItemId = originalItem.id || originalItem.productId || originalItem.cdId!;
-        
-        console.log('Item selecionado:', {
+
+        console.log("Item selecionado:", {
           orderItemId,
           productId: originalItem.productId || originalItem.cdId,
           originalItem: originalItem
         });
-        
+
         return {
           orderItemId: orderItemId,
           productId: originalItem.productId || originalItem.cdId!,
-          quantidade: control.get('quantidade')?.value || 1,
-          motivo: control.get('motivo')?.value || ''
+          quantidade: control.get("quantidade")?.value || 1,
+          motivo: control.get("motivo")?.value || ""
         };
       });
 
@@ -143,15 +144,15 @@ export class ExchangeRequestComponent implements OnInit {
       items: selectedItems
     };
 
-    if (this.type === 'exchange') {
+    if (this.type === "exchange") {
       this.exchangeService.create(request as CreateExchangeRequest).subscribe({
         next: () => {
-          alert('Solicitação de troca criada com sucesso!');
-          this.router.navigate(['/app/orders/view', this.order!.id]);
+          alert("Solicitação de troca criada com sucesso!");
+          this.router.navigate(["/app/orders/view", this.order!.id]);
         },
         error: (err) => {
-          console.error('Erro ao criar troca:', err);
-          const errorMessage = err?.error?.message || err?.message || 'Erro desconhecido';
+          console.error("Erro ao criar troca:", err);
+          const errorMessage = err?.error?.message || err?.message || "Erro desconhecido";
           alert(`Erro ao criar solicitação de troca: ${errorMessage}`);
           this.isLoading = false;
         }
@@ -159,12 +160,12 @@ export class ExchangeRequestComponent implements OnInit {
     } else {
       this.returnService.create(request as CreateReturnRequest).subscribe({
         next: () => {
-          alert('Solicitação de devolução criada com sucesso!');
-          this.router.navigate(['/app/orders/view', this.order!.id]);
+          alert("Solicitação de devolução criada com sucesso!");
+          this.router.navigate(["/app/orders/view", this.order!.id]);
         },
         error: (err) => {
-          console.error('Erro ao criar devolução:', err);
-          const errorMessage = err?.error?.message || err?.message || 'Erro desconhecido';
+          console.error("Erro ao criar devolução:", err);
+          const errorMessage = err?.error?.message || err?.message || "Erro desconhecido";
           alert(`Erro ao criar solicitação de devolução: ${errorMessage}`);
           this.isLoading = false;
         }
@@ -174,9 +175,9 @@ export class ExchangeRequestComponent implements OnInit {
 
   cancel(): void {
     if (this.order) {
-      this.router.navigate(['/app/orders/view', this.order.id]);
+      this.router.navigate(["/app/orders/view", this.order.id]);
     } else {
-      this.router.navigate(['/app/orders']);
+      this.router.navigate(["/app/orders"]);
     }
   }
 }

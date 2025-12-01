@@ -1,17 +1,17 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { AuthService } from '../core/auth.service';
-import { lastValueFrom } from 'rxjs';
+import { Component, OnInit } from "@angular/core";
+import { Router } from "@angular/router";
+import { AuthService } from "../core/auth.service";
+import { lastValueFrom } from "rxjs";
 
 @Component({
-  selector: 'app-login',
-  templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss']
+  selector: "app-login",
+  templateUrl: "./login.component.html",
+  styleUrls: ["./login.component.scss"]
 })
 export class LoginComponent implements OnInit {
-  email = '';
-  senha = '';
-  erro = '';
+  email = "";
+  senha = "";
+  erro = "";
   loading = false;
 
   constructor(
@@ -26,11 +26,11 @@ export class LoginComponent implements OnInit {
   }
 
   async login(): Promise<void> {
-    this.erro = '';
+    this.erro = "";
     this.loading = true;
 
     if (!this.email || !this.senha) {
-      this.erro = 'Preencha todos os campos.';
+      this.erro = "Preencha todos os campos.";
       this.loading = false;
       return;
     }
@@ -44,18 +44,18 @@ export class LoginComponent implements OnInit {
     } catch (error) {
       const err: any = error;
 
-      this.erro = err?.error?.message || err?.message || 'Usuário ou senha incorretos.';
+      this.erro = err?.error?.message || err?.message || "Usuário ou senha incorretos.";
     }finally {
       this.loading = false;
     }
   }
 
   private redirectByRole(): void {
-    void this.router.navigate(['/app/home']);
+    void this.router.navigate(["/app/home"]);
   }
 
 
   handleFirstAccess(): void {
-    void this.router.navigate(['/register/create']);
+    void this.router.navigate(["/register/create"]);
   }
 }

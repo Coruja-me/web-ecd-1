@@ -1,7 +1,9 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { tap, map } from 'rxjs/operators';
+/* eslint-disable @typescript-eslint/no-redundant-type-constituents */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { BehaviorSubject, Observable } from "rxjs";
+import { tap, map } from "rxjs/operators";
 
 export interface Client {
   id?: number;
@@ -9,7 +11,7 @@ export interface Client {
   email: string;
   cpf?: string; // Opcional pois pode não estar preenchido
   ativo?: boolean;
-  role?: 'ADMIN' | 'CLIENT'; // Adicionar role para compatibilidade com User
+  role?: "ADMIN" | "CLIENT"; // Adicionar role para compatibilidade com User
   cartoes?: Cartao[] | any; // Pode vir como JSON string do backend
   telefone?: any;
   enderecoResidencial?: {
@@ -23,7 +25,7 @@ export interface Client {
   dataNascimento?: string;
   ranking?: {
     pontos: number;
-    nivel: 'BRONZE' | 'PRATA' | 'OURO' | 'DIAMANTE';
+    nivel: "BRONZE" | "PRATA" | "OURO" | "DIAMANTE";
     quantidadeCompras: number;
     valorTotalGasto: number;
     frequencia: number;
@@ -38,9 +40,9 @@ export interface Cartao {
   titular?: string;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class ClientService {
-  private apiUrl = 'http://localhost:3000/api/clients';
+  private apiUrl = "http://localhost:3000/api/clients";
   private clientsSubject = new BehaviorSubject<Client[]>([]);
   public clients$ = this.clientsSubject.asObservable();
 
@@ -70,11 +72,11 @@ export class ClientService {
       map(c => {
         const client = this.ensureEnderecoObjeto(c);
 
-        if (client && typeof (client as any).cartoes === 'string') {
+        if (client && typeof (client as any).cartoes === "string") {
           try {
             (client as any).cartoes = JSON.parse((client as any).cartoes);
           } catch {
-            console.warn('Erro ao converter cartoes para objeto');
+            console.warn("Erro ao converter cartoes para objeto");
             (client as any).cartoes = [];
           }
         }
@@ -93,24 +95,24 @@ export class ClientService {
   }
 
   private ensureEnderecoObjeto(client: Client): Client {
-    if (client && typeof (client as any).enderecoResidencial === 'string') {
+    if (client && typeof (client as any).enderecoResidencial === "string") {
       try {
         (client as any).enderecoResidencial = JSON.parse((client as any).enderecoResidencial);
       } catch {
-        console.warn('Erro ao converter enderecoResidencial para objeto', client.enderecoResidencial);
+        console.warn("Erro ao converter enderecoResidencial para objeto", client.enderecoResidencial);
         (client as any).enderecoResidencial = {};
       }
     }
     return client;
   }
 
-  create(data: Omit<Client, 'id'>): Observable<Client> {
+  create(data: Omit<Client, "id">): Observable<Client> {
     return this.http.post<Client>(this.apiUrl, data).pipe(
       tap(() => this.refresh())
     );
   }
 
-  update(id: number, data: Omit<Client, 'id'>): Observable<any> {
+  update(id: number, data: Omit<Client, "id">): Observable<any> {
     return this.http.put(`${this.apiUrl}/${id}`, data).pipe(
       tap(() => this.refresh())
     );

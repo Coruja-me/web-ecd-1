@@ -1,29 +1,24 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
-import { Router } from '@angular/router';
-import { SalesService } from '../../sales/sales.service';
-import { CouponService } from '../../sales/coupon.service';
-import { PaymentService } from '../../sales/payment.service';
-import { DeliveryService } from '../../sales/delivery.service';
-import { ClientService } from '../../clients/clients.service';
-import { 
-  CartSummary, 
-  Coupon, 
-  CreditCard, 
-  DeliveryAddress, 
-  PaymentMethod 
-} from '../../shared/model/sales/sales';
-import { Client } from '../../shared/model/client/client';
-import { faCreditCard, faMapMarkerAlt, faTicketAlt, faShoppingCart } from '@fortawesome/free-solid-svg-icons';
+/* eslint-disable @typescript-eslint/unbound-method */
+import { Component, OnInit, OnDestroy } from "@angular/core";
+import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+import { SalesService } from "../../sales/sales.service";
+import { CouponService } from "../../sales/coupon.service";
+import { PaymentService } from "../../sales/payment.service";
+import { DeliveryService } from "../../sales/delivery.service";
+import { Client, ClientService } from "../../clients/clients.service";
+
+import { faCreditCard, faMapMarkerAlt, faTicketAlt, faShoppingCart } from "@fortawesome/free-solid-svg-icons";
+import { CartSummary, Coupon, DeliveryAddress, CreditCard, PaymentMethod } from "src/app/shared/model/sales/sales";
 
 @Component({
-  selector: 'app-checkout',
-  templateUrl: './checkout.component.html',
-  styleUrls: ['./checkout.component.scss']
+  selector: "app-checkout",
+  templateUrl: "./checkout.component.html",
+  styleUrls: ["./checkout.component.scss"]
 })
 export class CheckoutComponent implements OnInit, OnDestroy {
 calcFrete() {
-throw new Error('Method not implemented.');
+throw new Error("Method not implemented.");
 }
 
   checkoutForm!: FormGroup;
@@ -41,9 +36,9 @@ throw new Error('Method not implemented.');
   currentStep = 1;
   totalSteps = 4;
   isLoading = false;
-  couponError = '';
-  paymentError = '';
-  addressError = '';
+  couponError = "";
+  paymentError = "";
+  addressError = "";
 
   faCreditCard = faCreditCard;
   faMapMarkerAlt = faMapMarkerAlt;
@@ -66,25 +61,25 @@ throw new Error('Method not implemented.');
     this.loadData();
     this.subscribeToCartChanges();
 
-    const checkoutReturn = sessionStorage.getItem('checkout_return');
+    const checkoutReturn = sessionStorage.getItem("checkout_return");
     if (checkoutReturn) {
       try {
         const returnData = JSON.parse(checkoutReturn);
-        sessionStorage.removeItem('checkout_return');
+        sessionStorage.removeItem("checkout_return");
         const clientId = returnData.clientId;
-        this.checkoutForm.get('clientId')?.setValue(clientId);
+        this.checkoutForm.get("clientId")?.setValue(clientId);
         this.currentStep = returnData.step || 3;
         this.onClientChange();
-        
+
         setTimeout(() => {
           this.loadClientData(clientId);
         }, 300);
       } catch (e) {
-        console.error('Erro ao restaurar checkout:', e);
+        console.error("Erro ao restaurar checkout:", e);
       }
     }
 
-    this.paymentForm.get('creditCardId')?.valueChanges.subscribe(() => {
+    this.paymentForm.get("creditCardId")?.valueChanges.subscribe(() => {
       this.onCreditCardChange();
     });
   }
@@ -95,37 +90,37 @@ throw new Error('Method not implemented.');
 
   private initializeForms(): void {
     this.checkoutForm = this.fb.group({
-      clientId: ['', Validators.required],
-      deliveryAddressId: ['', Validators.required],
+      clientId: ["", Validators.required],
+      deliveryAddressId: ["", Validators.required],
       paymentMethods: this.fb.array([]),
-      notes: ['']
+      notes: [""]
     });
 
     this.couponForm = this.fb.group({
-      couponCode: ['', Validators.required]
+      couponCode: ["", Validators.required]
     });
 
     this.paymentForm = this.fb.group({
-      paymentType: ['CREDIT_CARD', Validators.required],
-      creditCardId: [''],
+      paymentType: ["CREDIT_CARD", Validators.required],
+      creditCardId: [""],
       newCard: this.fb.group({
-        cardNumber: [''],
-        cardHolder: [''],
-        expiryDate: [''],
-        cvv: ['']
+        cardNumber: [""],
+        cardHolder: [""],
+        expiryDate: [""],
+        cvv: [""]
       }),
       amount: [0, [Validators.required, Validators.min(0.01)]]
     });
 
     this.addressForm = this.fb.group({
-      name: ['', Validators.required],
-      street: ['', Validators.required],
-      number: ['', Validators.required],
-      complement: [''],
-      neighborhood: ['', Validators.required],
-      city: ['', Validators.required],
-      state: ['', Validators.required],
-      zipCode: ['', [Validators.required, Validators.pattern(/^\d{5}-?\d{3}$/)]]
+      name: ["", Validators.required],
+      street: ["", Validators.required],
+      number: ["", Validators.required],
+      complement: [""],
+      neighborhood: ["", Validators.required],
+      city: ["", Validators.required],
+      state: ["", Validators.required],
+      zipCode: ["", [Validators.required, Validators.pattern(/^\d{5}-?\d{3}$/)]]
     });
   }
 
@@ -166,7 +161,7 @@ throw new Error('Method not implemented.');
   cancelCheckout(): void {
     this.salesService.clearLocalCheckoutCoupon();
     this.salesService.clearCart();
-    this.router.navigate(['/app/cart']);
+    this.router.navigate(["/app/cart"]);
   }
 
   goToStep(step: number): void {
@@ -191,7 +186,7 @@ throw new Error('Method not implemented.');
   }
 
   onClientChange(): void {
-    const clientId = this.checkoutForm.get('clientId')?.value;
+    const clientId = this.checkoutForm.get("clientId")?.value;
     if (clientId) {
       this.selectedClient = this.clients.find(c => c.id === clientId) || null;
       this.salesService.setClient(clientId);
@@ -200,18 +195,18 @@ throw new Error('Method not implemented.');
   }
 
   onCreditCardChange(): void {
-    const cardId = this.paymentForm.get('creditCardId')?.value;
-    if (cardId === 'NEW_CARD') {
-      const clientId = this.checkoutForm.get('clientId')?.value;
+    const cardId = this.paymentForm.get("creditCardId")?.value;
+    if (cardId === "NEW_CARD") {
+      const clientId = this.checkoutForm.get("clientId")?.value;
       if (clientId) {
-        sessionStorage.setItem('checkout_return', JSON.stringify({
+        sessionStorage.setItem("checkout_return", JSON.stringify({
           clientId: clientId,
           step: this.currentStep
         }));
-        this.router.navigate(['/app/clients/edit', clientId], { queryParams: { returnToCheckout: true } });
+        this.router.navigate(["/app/clients/edit", clientId], { queryParams: { returnToCheckout: true } });
       } else {
-        alert('Selecione um cliente primeiro');
-        this.paymentForm.get('creditCardId')?.setValue('');
+        alert("Selecione um cliente primeiro");
+        this.paymentForm.get("creditCardId")?.setValue("");
       }
     }
   }
@@ -219,7 +214,7 @@ throw new Error('Method not implemented.');
   private loadClientData(clientId: number): void {
     this.clientAddresses = this.deliveryService.getAddressesByClient(clientId);
     this.clientCreditCards = this.paymentService.getCreditCardsByClient(clientId);
-    
+
     setTimeout(() => {
       this.clientAddresses = this.deliveryService.getAddressesByClient(clientId);
       this.clientCreditCards = this.paymentService.getCreditCardsByClient(clientId);
@@ -227,27 +222,27 @@ throw new Error('Method not implemented.');
   }
 
   private validateClientSelection(): boolean {
-    const clientId = this.checkoutForm.get('clientId')?.value;
+    const clientId = this.checkoutForm.get("clientId")?.value;
     if (!clientId) {
-      alert('Selecione um cliente');
+      alert("Selecione um cliente");
       return false;
     }
     return true;
   }
 
   onAddressChange(): void {
-    const addressId = this.checkoutForm.get('deliveryAddressId')?.value;
-    if (addressId === 'NEW_ADDRESS') {
-      const clientId = this.checkoutForm.get('clientId')?.value;
+    const addressId = this.checkoutForm.get("deliveryAddressId")?.value;
+    if (addressId === "NEW_ADDRESS") {
+      const clientId = this.checkoutForm.get("clientId")?.value;
       if (clientId) {
-        sessionStorage.setItem('checkout_return', JSON.stringify({
+        sessionStorage.setItem("checkout_return", JSON.stringify({
           clientId: clientId,
           step: this.currentStep
         }));
-        this.router.navigate(['/app/profile'], { queryParams: { returnToCheckout: true } });
+        this.router.navigate(["/app/profile"], { queryParams: { returnToCheckout: true } });
       } else {
-        alert('Selecione um cliente primeiro');
-        this.checkoutForm.get('deliveryAddressId')?.setValue('');
+        alert("Selecione um cliente primeiro");
+        this.checkoutForm.get("deliveryAddressId")?.setValue("");
       }
     } else if (addressId) {
       const address = this.clientAddresses.find(a => a.id === addressId);
@@ -259,7 +254,7 @@ throw new Error('Method not implemented.');
   }
 
   searchZipCode(): void {
-    const zipCode = this.addressForm.get('zipCode')?.value;
+    const zipCode = this.addressForm.get("zipCode")?.value;
     if (zipCode) {
       this.deliveryService.searchZipCode(zipCode).then(result => {
         if (result.error) {
@@ -271,16 +266,16 @@ throw new Error('Method not implemented.');
             city: result.city,
             state: result.state
           });
-          this.addressError = '';
+          this.addressError = "";
         }
       });
     }
   }
 
   private validateAddressSelection(): boolean {
-    const addressId = this.checkoutForm.get('deliveryAddressId')?.value;
+    const addressId = this.checkoutForm.get("deliveryAddressId")?.value;
     if (!addressId) {
-      alert('Selecione um endereço de entrega');
+      alert("Selecione um endereço de entrega");
       return false;
     }
     return true;
@@ -290,20 +285,20 @@ throw new Error('Method not implemented.');
     if (this.paymentForm.valid) {
       const formValue = this.paymentForm.value;
       const paymentType = formValue.paymentType;
-      
-      if (paymentType === 'CREDIT_CARD') {
+
+      if (paymentType === "CREDIT_CARD") {
         this.addCreditCardPayment(formValue);
       }
-      
+
       this.paymentForm.reset();
-      this.paymentForm.get('paymentType')?.setValue('CREDIT_CARD');
+      this.paymentForm.get("paymentType")?.setValue("CREDIT_CARD");
     } else {
       this.paymentForm.markAllAsTouched();
     }
   }
 
   private addCreditCardPayment(formValue: any): void {
-    const clientId = this.checkoutForm.get('clientId')?.value;
+    const clientId = this.checkoutForm.get("clientId")?.value;
     let creditCard: CreditCard;
 
     if (formValue.creditCardId) {
@@ -318,7 +313,7 @@ throw new Error('Method not implemented.');
       });
 
       if (!validation.valid) {
-        this.paymentError = validation.error || 'Cartão inválido';
+        this.paymentError = validation.error || "Cartão inválido";
         return;
       }
 
@@ -332,14 +327,14 @@ throw new Error('Method not implemented.');
     }
 
     const paymentMethod: PaymentMethod = {
-      type: 'CREDIT_CARD',
+      type: "CREDIT_CARD",
       creditCards: [creditCard],
       totalAmount: formValue.amount
     };
 
     this.salesService.addPaymentMethod(paymentMethod);
     this.updateCartSummary();
-    this.paymentError = '';
+    this.paymentError = "";
   }
 
   removePaymentMethod(index: number): void {
@@ -350,13 +345,13 @@ throw new Error('Method not implemented.');
   private validatePaymentSelection(): boolean {
     const paymentMethods = this.salesService.getPaymentMethods();
     if (paymentMethods.length === 0) {
-      alert('Adicione pelo menos um método de pagamento');
+      alert("Adicione pelo menos um método de pagamento");
       return false;
     }
 
     const totalPaymentAmount = paymentMethods.reduce((sum, method) => sum + method.totalAmount, 0);
     if (Math.abs(totalPaymentAmount - this.cartSummary.total) > 0.01) {
-      alert('O valor total dos pagamentos deve ser igual ao valor do pedido');
+      alert("O valor total dos pagamentos deve ser igual ao valor do pedido");
       return false;
     }
 
@@ -364,22 +359,22 @@ throw new Error('Method not implemented.');
   }
 
   applyCoupon(): void {
-    const couponCode = this.couponForm.get('couponCode')?.value;
+    const couponCode = this.couponForm.get("couponCode")?.value;
     if (!couponCode) {
       return;
     }
 
     const codeUpper = couponCode.toUpperCase().trim();
 
-    if (codeUpper === 'COMPRA1') {
+    if (codeUpper === "COMPRA1") {
       const result = this.salesService.setLocalCheckoutCoupon(couponCode);
       if (result.success) {
         this.updateCartSummary();
         this.couponForm.reset();
-        this.couponError = '';
-        alert('Cupom COMPRA1 será aplicado no final do checkout. O desconto será calculado com base no valor total do pedido.');
+        this.couponError = "";
+        alert("Cupom COMPRA1 será aplicado no final do checkout. O desconto será calculado com base no valor total do pedido.");
       } else {
-        this.couponError = result.error || 'Erro ao aplicar cupom';
+        this.couponError = result.error || "Erro ao aplicar cupom";
       }
       return;
     }
@@ -389,14 +384,14 @@ throw new Error('Method not implemented.');
         if (result.success) {
           this.updateCartSummary();
           this.couponForm.reset();
-          this.couponError = '';
+          this.couponError = "";
         } else {
-          this.couponError = result.error || 'Erro ao aplicar cupom';
+          this.couponError = result.error || "Erro ao aplicar cupom";
         }
       },
       error: (err) => {
-        console.error('Erro ao aplicar cupom:', err);
-        this.couponError = err?.error?.message || 'Erro ao aplicar cupom. Tente novamente.';
+        console.error("Erro ao aplicar cupom:", err);
+        this.couponError = err?.error?.message || "Erro ao aplicar cupom. Tente novamente.";
       }
     });
   }
@@ -408,27 +403,27 @@ throw new Error('Method not implemented.');
 
   async finalizeOrder(): Promise<void> {
     this.isLoading = true;
-    
+
     try {
       const result = await this.salesService.finalizeOrder();
-      
+
       if (result.success && result.order) {
         alert(`Pedido criado com sucesso!\nNúmero do pedido: ${result.order.orderNumber}`);
-        this.router.navigate(['/app/orders/view', result.order.id || result.order.orderNumber]);
+        this.router.navigate(["/app/orders/view", result.order.id || result.order.orderNumber]);
       } else {
         alert(`Erro ao finalizar pedido: ${result.error}`);
       }
     } catch (error) {
-      alert('Erro interno do sistema');
+      alert("Erro interno do sistema");
     } finally {
       this.isLoading = false;
     }
   }
 
   formatCurrency(value: number): string {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL"
     }).format(value);
   }
 
@@ -442,13 +437,13 @@ throw new Error('Method not implemented.');
 
   getStepTitle(step: number): string {
     const titles = [
-      '', // Índice 0 não usado
-      'Selecionar Cliente',
-      'Endereço de Entrega',
-      'Forma de Pagamento',
-      'Confirmação'
+      "", // Índice 0 não usado
+      "Selecionar Cliente",
+      "Endereço de Entrega",
+      "Forma de Pagamento",
+      "Confirmação"
     ];
-    return titles[step] || '';
+    return titles[step] || "";
   }
 
   getStepIcon(step: number): any {

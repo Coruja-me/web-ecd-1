@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { BehaviorSubject, Observable } from "rxjs";
+import { tap } from "rxjs/operators";
 
 export interface Client {
   id?: number;
@@ -18,9 +18,9 @@ export interface Client {
   cartoes?: any[];
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class ClientService {
-  private apiUrl = 'http://localhost:3000/api/clients';
+  private apiUrl = "http://localhost:3000/api/clients";
   private clientsSubject = new BehaviorSubject<Client[]>([]);
   public clients$ = this.clientsSubject.asObservable();
 

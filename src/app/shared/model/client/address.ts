@@ -12,7 +12,7 @@ export interface Address {
   observacoes?: string;
 }
 export enum AddressType {
-  COBRANCA = 'COBRANCA',
-  RESIDENCIAL = 'RESIDENCIAL',
-  ENTREGA = 'ENTREGA'
+  COBRANCA = "COBRANCA",
+  RESIDENCIAL = "RESIDENCIAL",
+  ENTREGA = "ENTREGA"
 }

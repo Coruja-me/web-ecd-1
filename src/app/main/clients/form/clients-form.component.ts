@@ -1,15 +1,16 @@
-import { Component, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { ClientService, Client } from '../clients.service';
-import { AuthService } from '../../../core/auth.service';
-import { PaymentService } from '../../sales/payment.service';
-import { DeliveryService } from '../../sales/delivery.service';
+/* eslint-disable @typescript-eslint/unbound-method */
+import { Component, OnInit } from "@angular/core";
+import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { Router, ActivatedRoute } from "@angular/router";
+import { ClientService, Client } from "../clients.service";
+import { AuthService } from "../../../core/auth.service";
+import { PaymentService } from "../../sales/payment.service";
+import { DeliveryService } from "../../sales/delivery.service";
 
 @Component({
-  selector: 'app-clients-form',
-  templateUrl: './clients-form.component.html',
-  styleUrls: ['./clients-form.component.scss']
+  selector: "app-clients-form",
+  templateUrl: "./clients-form.component.html",
+  styleUrls: ["./clients-form.component.scss"]
 })
 export class ClientsFormComponent implements OnInit {
   clientForm!: FormGroup;
@@ -28,47 +29,47 @@ export class ClientsFormComponent implements OnInit {
 
   ngOnInit(): void {
 
-    this.isProfileMode = (this.route.parent?.snapshot.data['profileMode']) || this.router.url.startsWith('/app/profile');
+    this.isProfileMode = (this.route.parent?.snapshot.data["profileMode"]) || this.router.url.startsWith("/app/profile");
 
-    this.id = Number(this.route.snapshot.paramMap.get('id'));
+    this.id = Number(this.route.snapshot.paramMap.get("id"));
     if (this.isProfileMode && !this.id) {
 
       const clientId = this.auth.getClientId();
       this.id = clientId || this.auth.getUserId() || undefined;
     }
-    
+
     this.clientForm = this.fb.group({
       genero: [null, Validators.required],
-      nome: ['', [Validators.required, Validators.minLength(3)]],
-      dataNascimento: ['', Validators.required],
-      cpf: ['', Validators.required],
+      nome: ["", [Validators.required, Validators.minLength(3)]],
+      dataNascimento: ["", Validators.required],
+      cpf: ["", Validators.required],
       telefone: this.fb.group({
         tipo: [null, Validators.required],
-        ddd: ['', [Validators.required, Validators.minLength(2)]],
-        numero: ['', [Validators.required, Validators.minLength(8)]],
+        ddd: ["", [Validators.required, Validators.minLength(2)]],
+        numero: ["", [Validators.required, Validators.minLength(8)]],
       }),
-      email: ['', [Validators.required, Validators.email]],
-      senha: ['', [Validators.required, Validators.minLength(6), this.passwordStrengthValidator]],
+      email: ["", [Validators.required, Validators.email]],
+      senha: ["", [Validators.required, Validators.minLength(6), this.passwordStrengthValidator]],
       ativo: [true],
 
       enderecoResidencial: this.fb.group({
-        logradouro: ['', Validators.required],
-        numero: ['', Validators.required],
-        bairro: ['', Validators.required],
-        cep: ['', Validators.required],
-        cidade: ['', Validators.required],
-        estado: ['', Validators.required],
-        pais: ['', Validators.required],
-        observacoes: [''],
+        logradouro: ["", Validators.required],
+        numero: ["", Validators.required],
+        bairro: ["", Validators.required],
+        cep: ["", Validators.required],
+        cidade: ["", Validators.required],
+        estado: ["", Validators.required],
+        pais: ["", Validators.required],
+        observacoes: [""],
         isCobranca: [false]
       }),
       enderecosEntrega: this.fb.array([]),
       cartoes: this.fb.array([])
     });
 
-    this.id = Number(this.route.snapshot.paramMap.get('id'));
+    this.id = Number(this.route.snapshot.paramMap.get("id"));
 
-    const isRegisterRoute = this.router.url.includes('/register');
+    const isRegisterRoute = this.router.url.includes("/register");
     if (!this.id && isRegisterRoute) {
       this.addCartao();
     }
@@ -93,7 +94,7 @@ export class ClientsFormComponent implements OnInit {
         });
 
         if (cliente.telefone) {
-          this.clientForm.get('telefone')?.patchValue({
+          this.clientForm.get("telefone")?.patchValue({
             tipo: cliente.telefone.tipo,
             ddd: cliente.telefone.ddd,
             numero: cliente.telefone.numero
@@ -101,7 +102,7 @@ export class ClientsFormComponent implements OnInit {
         }
 
         if (cliente.enderecoResidencial) {
-          this.clientForm.get('enderecoResidencial')?.patchValue({
+          this.clientForm.get("enderecoResidencial")?.patchValue({
             logradouro: cliente.enderecoResidencial.logradouro,
             numero: cliente.enderecoResidencial.numero,
             bairro: cliente.enderecoResidencial.bairro,
@@ -123,7 +124,7 @@ export class ClientsFormComponent implements OnInit {
             cidade: [e.cidade, Validators.required],
             estado: [e.estado, Validators.required],
             pais: [e.pais, Validators.required],
-            observacoes: [e.observacoes || '']
+            observacoes: [e.observacoes || ""]
           }))
         );
 
@@ -154,51 +155,51 @@ export class ClientsFormComponent implements OnInit {
     const hasLowerCase = /[a-z]/.test(password);
     const hasNumber = /[0-9]/.test(password);
     const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-    
+
     if (password.length >= 6 && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar) {
       return null;
     }
     return { passwordWeak: true };
-  }
+  };
 
   bandeiraValidator = (control: any) => {
     if (!control.value) {
       return null;
     }
-    const bandeirasPermitidas = ['Visa', 'MasterCard', 'Elo', 'American Express', 'Hipercard'];
+    const bandeirasPermitidas = ["Visa", "MasterCard", "Elo", "American Express", "Hipercard"];
     if (bandeirasPermitidas.includes(control.value)) {
       return null;
     }
     return { bandeiraInvalida: true };
-  }
+  };
 
   private parseJson(value: any): any {
     if (!value) return null;
     try {
-      return typeof value === 'string' ? JSON.parse(value) : value;
+      return typeof value === "string" ? JSON.parse(value) : value;
     } catch {
       return value;
     }
   }
 
   get enderecosEntrega(): FormArray {
-    return this.clientForm.get('enderecosEntrega') as FormArray;
+    return this.clientForm.get("enderecosEntrega") as FormArray;
   }
 
   get cartoes(): FormArray {
-    return this.clientForm.get('cartoes') as FormArray;
+    return this.clientForm.get("cartoes") as FormArray;
   }
 
   addEnderecoEntrega(): void {
     this.enderecosEntrega.push(this.fb.group({
-      logradouro: ['', Validators.required],
-      numero: ['', Validators.required],
-      bairro: ['', Validators.required],
-      cep: ['', Validators.required],
-      cidade: ['', Validators.required],
-      estado: ['', Validators.required],
-      pais: ['', Validators.required],
-      observacoes: ['']
+      logradouro: ["", Validators.required],
+      numero: ["", Validators.required],
+      bairro: ["", Validators.required],
+      cep: ["", Validators.required],
+      cidade: ["", Validators.required],
+      estado: ["", Validators.required],
+      pais: ["", Validators.required],
+      observacoes: [""]
     }));
   }
 
@@ -210,10 +211,10 @@ export class ClientsFormComponent implements OnInit {
 
   addCartao(): void {
     this.cartoes.push(this.fb.group({
-      numero: ['', Validators.required],
-      nomeImpresso: ['', Validators.required],
-      bandeira: ['', Validators.required],
-      codigoSeguranca: ['', Validators.required],
+      numero: ["", Validators.required],
+      nomeImpresso: ["", Validators.required],
+      bandeira: ["", Validators.required],
+      codigoSeguranca: ["", Validators.required],
       preferencial: [false]
     }));
   }
@@ -226,20 +227,20 @@ export class ClientsFormComponent implements OnInit {
 
   cancel(): void {
     if (this.isProfileMode) {
-      this.router.navigate(['/app/profile']);
+      this.router.navigate(["/app/profile"]);
     } else {
-      this.router.navigate(['/app/clients']);
+      this.router.navigate(["/app/clients"]);
     }
   }
 
   onSubmit(): void {
     if (this.clientForm.invalid) {
       this.clientForm.markAllAsTouched();
-      alert('Preencha todos os campos obrigatórios.');
+      alert("Preencha todos os campos obrigatórios.");
 
-      const firstInvalid = document.querySelector('.ng-invalid');
+      const firstInvalid = document.querySelector(".ng-invalid");
       if (firstInvalid) {
-        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
         (firstInvalid as HTMLElement).focus();
       }
       return;
@@ -247,86 +248,86 @@ export class ClientsFormComponent implements OnInit {
 
     const payload: Client = this.clientForm.value;
 
-    const returnToCheckout = this.route.snapshot.queryParams['returnToCheckout'] === 'true';
-    
+    const returnToCheckout = this.route.snapshot.queryParams["returnToCheckout"] === "true";
+
     if (this.id) {
       this.clientService.update(this.id, payload).subscribe(() => {
         const clientId = this.id!;
-        
+
         const cartoesForm = this.cartoes.value || [];
         cartoesForm.forEach((cartao: any) => {
           if (cartao.numero && cartao.nomeImpresso && cartao.bandeira) {
             const existingCards = this.paymentService.getCreditCardsByClient(clientId);
-            const exists = existingCards.some(c => 
-              c.cardNumber.replace(/\s/g, '') === cartao.numero.replace(/\s/g, '')
+            const exists = existingCards.some(c =>
+              c.cardNumber.replace(/\s/g, "") === cartao.numero.replace(/\s/g, "")
             );
-            
+
             if (!exists) {
               this.paymentService.addCreditCard({
                 clientId: clientId,
-                cardNumber: String(cartao.numero).replace(/\s/g, ''),
+                cardNumber: String(cartao.numero).replace(/\s/g, ""),
                 cardHolder: String(cartao.nomeImpresso),
-                expiryDate: '12/30', // Default se não tiver
-                cvv: String(cartao.codigoSeguranca || ''),
+                expiryDate: "12/30", // Default se não tiver
+                cvv: String(cartao.codigoSeguranca || ""),
                 isDefault: !!cartao.preferencial,
                 isActive: true
               });
             }
           }
         });
-        
+
         const enderecosForm = this.enderecosEntrega.value || [];
         enderecosForm.forEach((endereco: any) => {
           if (endereco.logradouro && endereco.numero && endereco.bairro) {
             const existingAddresses = this.deliveryService.getAddressesByClient(clientId);
-            const exists = existingAddresses.some(a => 
-              a.street === endereco.logradouro && 
+            const exists = existingAddresses.some(a =>
+              a.street === endereco.logradouro &&
               a.number === endereco.numero
             );
-            
+
             if (!exists) {
               this.deliveryService.addAddress({
                 clientId: clientId,
                 name: `Endereço ${existingAddresses.length + 1}`,
                 street: String(endereco.logradouro),
                 number: String(endereco.numero),
-                complement: '',
+                complement: "",
                 neighborhood: String(endereco.bairro),
                 city: String(endereco.cidade),
                 state: String(endereco.estado),
-                zipCode: String(endereco.cep || '').replace(/\D/g, '') || '',
+                zipCode: String(endereco.cep || "").replace(/\D/g, "") || "",
                 isDefault: existingAddresses.length === 0,
                 isActive: true
               });
             }
           }
         });
-        
+
         if (returnToCheckout) {
           setTimeout(() => {
-            this.router.navigate(['/app/cart/checkout']);
+            this.router.navigate(["/app/cart/checkout"]);
           }, 500);
         } else if (this.isProfileMode) {
-          this.router.navigate(['/app/profile']);
+          this.router.navigate(["/app/profile"]);
         } else {
-        this.router.navigate(['/app/clients']);
+        this.router.navigate(["/app/clients"]);
         }
       });
     } else {
 
-      const isRegister = this.router.url.includes('/register');
-      
+      const isRegister = this.router.url.includes("/register");
+
       this.clientService.create(payload).subscribe({
-        next: (client) => {
+        next: () => {
           if (isRegister) {
-            alert('Cadastro realizado com sucesso! Faça login para continuar.');
-            this.router.navigate(['/login']);
+            alert("Cadastro realizado com sucesso! Faça login para continuar.");
+            this.router.navigate(["/login"]);
           } else {
-            this.router.navigate(['/app/clients']);
+            this.router.navigate(["/app/clients"]);
           }
         },
         error: (err) => {
-          alert(err?.error?.message || 'Erro ao criar cliente. Tente novamente.');
+          alert(err?.error?.message || "Erro ao criar cliente. Tente novamente.");
         }
       });
     }

@@ -1,5 +1,5 @@
-import { NgModule, Optional, SkipSelf } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgModule, Optional, SkipSelf } from "@angular/core";
+import { CommonModule } from "@angular/common";
 
 @NgModule({
   imports: [CommonModule],
@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
 export class CoreModule {
   constructor(@Optional() @SkipSelf() parentModule: CoreModule) {
     if (parentModule) {
-      throw new Error('CoreModule já foi carregado. Importe apenas no AppModule.');
+      throw new Error("CoreModule já foi carregado. Importe apenas no AppModule.");
     }
   }
 }
