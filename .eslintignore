@@ -1,0 +1,9 @@
+dist/
+.angular/
+.vscode/
+karma.conf.js
+node_modules/
+e2e/
+test.ts
+main.ts
+*.js

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { ChatbotService, ChatMessage } from './chatbot.service';
 import { AuthService } from '../../core/auth.service';
+import { ChatMessage } from 'src/app/shared/interface/chatbot/chatbot.interface';
+import { ChatbotService } from './chatbot.service';
 
 @Component({
   selector: 'app-chatbot',

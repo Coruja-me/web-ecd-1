@@ -1,0 +1,42 @@
+# Node
+/node_modules/*
+
+# Build
+/dist
+/build
+/out
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+*.log.*
+debug.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Sequelize (se gerar migrations temporárias)
+migrations/*-tmp.js
+
+# Others
+*.sqlite
+*.db
+*.pid
+*.seed
+*.tgz
+

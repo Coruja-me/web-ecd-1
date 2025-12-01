@@ -2,17 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap, catchError } from 'rxjs/operators';
-import { of } from 'rxjs';
-
-export type UserRole = 'ADMIN' | 'CLIENT';
-export type UserData = {
-  token: string;
-  role: UserRole;
-  nome?: string;
-  userId?: number;
-  clientId?: number;
-  email?: string;
-};
+import { Observable, of } from 'rxjs';
+import { UserData, UserRole } from '../shared/interface/auth/user.interface';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -32,7 +23,7 @@ export class AuthService {
     this.loadUserFromStorage();
   }
 
-  login(email: string, senha: string) {
+  login(email: string, senha: string): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/login`, { email, senha }).pipe(
       tap(res => {
         console.log('Response from login:', res);
@@ -91,7 +82,7 @@ export class AuthService {
     this.currentUser = user;
   }
 
-  
+
   private loadUserFromStorage(): void {
     const token = localStorage.getItem(this.tokenKey);
     if (token) {
@@ -100,7 +91,7 @@ export class AuthService {
     }
   }
 
-  
+
   validateSession() {
     const token = this.getToken();
     if (!token) {
@@ -112,7 +103,7 @@ export class AuthService {
     }).pipe(
       tap((res) => {
         const newUser: UserData = {
-        token, 
+        token,
           role: res.role as UserRole,
           nome: res.nome,
           userId: res.userId,
@@ -127,7 +118,7 @@ export class AuthService {
     );
   }
 
-  
+
   logout(): void {
     this.clearStorage();
     this.router.navigate(['/login']);
@@ -142,39 +133,39 @@ export class AuthService {
     this.currentUser = null;
   }
 
-  
+
   isLoggedIn(): boolean {
     const token = localStorage.getItem(this.tokenKey);
     return !!token && !!this.currentUser;
   }
 
-  
+
   getRole(): UserRole | null {
     if (!this.isLoggedIn()) return null;
     return this.currentUser?.role || null;
   }
 
-  
+
   getNome(): string | null {
     return localStorage.getItem(this.nomeKey);
   }
 
-  
+
   isAdmin(): boolean {
     return this.getRole() === 'ADMIN';
   }
 
-  
+
   isClient(): boolean {
     return this.getRole() === 'CLIENT';
   }
 
-  
+
   getToken(): string | null {
     return localStorage.getItem(this.tokenKey);
   }
 
-  
+
   getUserId(): number | null {
     try {
       const userIdStr = localStorage.getItem(this.userIdKey);
@@ -194,7 +185,7 @@ export class AuthService {
     }
   }
 
-  
+
   getClientId(): number | null {
     try {
       const clientIdStr = localStorage.getItem(this.clientIdKey);

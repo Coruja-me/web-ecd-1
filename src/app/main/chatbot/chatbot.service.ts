@@ -1,18 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-
-export interface ChatMessage {
-  message: string;
-  response: string;
-  timestamp: string;
-  isUser: boolean;
-}
-
-export interface ChatbotResponse {
-  response: string;
-  timestamp: string;
-}
+import { ChatbotResponse } from 'src/app/shared/interface/chatbot/chatbot.interface';
 
 @Injectable({
   providedIn: 'root'

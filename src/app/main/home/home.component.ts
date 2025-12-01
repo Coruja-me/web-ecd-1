@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { AuthService, UserRole } from '../../core/auth.service';
+import { AuthService } from '../../core/auth.service';
 import { AnalysisService } from '../analysis/analysis.service';
 import { OrderService, Order } from '../order/order.service';
 import { Client } from '../clients/clients.service';
 import { RecommendationsService, Recommendation } from '../recommendations/recommendations.service';
+import { UserRole } from 'src/app/shared/interface/auth/user.interface';
 
 @Component({
   selector: 'app-home',
@@ -48,7 +49,7 @@ export class HomeComponent implements OnInit {
   private loadClientRanking(): void {
     this.loadingRanking = true;
     const clientId = this.auth.getClientId() || this.auth.getUserId();
-    
+
     if (!clientId) {
       this.loadingRanking = false;
       return;
@@ -71,15 +72,15 @@ export class HomeComponent implements OnInit {
    * RN0027 - Calcula pontos e nível do ranking
    */
   private calculateClientRanking(orders: Order[]): Client['ranking'] {
-    const validOrders = orders.filter(order => 
-      order.status !== 'CANCELADO' && 
+    const validOrders = orders.filter(order =>
+      order.status !== 'CANCELADO' &&
       order.status !== 'REPROVADA' &&
       order.status !== 'DEVOLVIDO'
     );
 
     const quantidadeCompras = validOrders.length;
     const valorTotalGasto = validOrders.reduce((sum, order) => sum + (order.total || 0), 0);
-    
+
     const hoje = new Date();
     const trintaDiasAtras = new Date(hoje.getTime() - 30 * 24 * 60 * 60 * 1000);
     const frequencia = validOrders.filter(order => {
@@ -132,12 +133,12 @@ export class HomeComponent implements OnInit {
 
   private loadVendasOntem(): void {
     this.loadingVendas = true;
-    
+
     const hoje = new Date();
     const ontem = new Date(hoje);
     ontem.setDate(ontem.getDate() - 1);
     ontem.setHours(0, 0, 0, 0);
-    
+
     const startDate = this.formatDate(ontem);
     const endDate = this.formatDate(ontem);
 

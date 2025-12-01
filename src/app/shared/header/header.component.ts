@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input } from '@angular/core';
 import { Router } from '@angular/router';
 import { faCompactDisc, faSignOutAlt, faUser, faBell } from '@fortawesome/free-solid-svg-icons';
-import { AuthService, UserRole } from '../../core/auth.service';
+import { AuthService } from '../../core/auth.service';
 import { NotificationsService } from '../../main/notifications/notifications.service';
 import { Subscription } from 'rxjs';
+import { UserRole } from '../interface/auth/user.interface';
 
 @Component({
   selector: 'app-header',
@@ -16,10 +17,10 @@ export class HeaderComponent implements OnInit, OnDestroy {
   faUser = faUser;
   faBell = faBell;
 
-  userRole: UserRole | null = null;
-  userName: string | null = null;
+  @Input() userRole: UserRole | null = null;
+  @Input() userName: string | null = null;
   unreadCount = 0;
-  private notificationsSubscription?: Subscription;
+  private notificationsSubscription?: Subscription = new Subscription();
 
   get navFields() {
     if (this.userRole === 'ADMIN') {
@@ -55,9 +56,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.userRole = this.auth.getRole();
-    this.userName = this.auth.getNome();
-    
+
     if (this.userRole === 'CLIENT' || this.userRole === 'ADMIN') {
       this.notificationsService.refresh();
       this.notificationsSubscription = this.notificationsService.getUnreadCount().subscribe(count => {
